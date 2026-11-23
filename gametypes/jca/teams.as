@@ -12,7 +12,8 @@
 //   next round, like any other mid-round join.
 // - Joiners go to the team with fewer players, or if equal, the one with less total skill
 //   (sum of rating mu), so the newcomer goes where they help the most.
-// - g_jca_autoteam 1 (default): players can't pick or switch teams, and between rounds the
+// - g_jca_autoteam 1 (default): players can't pick a team, and can only switch if it makes
+//   the teams fairer (switchHelps). Between rounds the
 //   bigger team gives a player to the smaller one if they differ by 2 or more. 0 lets
 //   players pick a team (still subject to the cap and g_teams_allow_uneven).
 
@@ -41,6 +42,68 @@ class TeamManager {
             }
         }
         return total;
+    }
+
+    double teamSigmaSq(int team) {
+        double total = 0;
+        Team@ t = @G_GetTeam(team);
+        for (int j = 0; @t.ent(j) != null; j++) {
+            if (@t.ent(j).client != null) {
+                total += ratings.sigmaSqOf(t.ent(j).client);
+            }
+        }
+        return total;
+    }
+
+    // How far the predicted alpha win chance is from 50%, optionally with `mover` moved
+    // from their team to the other one. Empty teams count as maximally unfair.
+    double unfairness(Client@ mover) {
+        double muA = this.teamMu(TEAM_ALPHA);
+        double muB = this.teamMu(TEAM_BETA);
+        double sA = this.teamSigmaSq(TEAM_ALPHA);
+        double sB = this.teamSigmaSq(TEAM_BETA);
+        if (@mover != null) {
+            double mu = ratings.muOf(mover);
+            double s = ratings.sigmaSqOf(mover);
+            if (mover.team == TEAM_ALPHA) {
+                muA -= mu; sA -= s; muB += mu; sB += s;
+            } else {
+                muB -= mu; sB -= s; muA += mu; sA += s;
+            }
+        }
+        if (sA <= 0.0001 || sB <= 0.0001) {
+            return 0.5;
+        }
+        return abs(ratings.winChance(muA, sA, muB, sB) - 0.5);
+    }
+
+    // With autoteam on, a player may still switch sides if it makes the game fairer:
+    // it closes a size gap, or (sizes staying within one) it brings the predicted win
+    // chance closer to 50%. This lets players fix lopsided teams themselves mid-round
+    // instead of waiting for evenTeams at the next countdown.
+    bool switchHelps(Client@ client, int team, bool announce) {
+        int own = client.team;
+        int ownCount = this.count(own);
+        int targetCount = this.count(team);
+        int gapBefore = abs(ownCount - targetCount);
+        int gapAfter = abs((ownCount - 1) - (targetCount + 1));
+
+        bool helps;
+        if (targetCount + 1 > this.maxPerTeam() || gapAfter > 1) {
+            helps = false;
+        } else if (gapAfter < gapBefore) {
+            helps = true;
+        } else {
+            // at least one percentage point better, so nobody flips back and forth
+            helps = this.unfairness(client) < this.unfairness(null) - 0.01;
+        }
+
+        if (!helps && announce) {
+            client.printMessage("Teams are picked automatically to keep them balanced, and switching to "
+                + G_GetTeam(team).name + S_COLOR_WHITE + " wouldn't make them fairer. Type "
+                + S_COLOR_YELLOW + "spec" + S_COLOR_WHITE + " to stop playing.\n");
+        }
+        return helps;
     }
 
     // Best team for a new player, or -1 if both are full.
@@ -213,11 +276,18 @@ class TeamManager {
 
         bool autoteam = g_jca_autoteam.integer != 0;
 
-        // already playing: only a deliberate team switch, and only without autoteam
+        // already playing: a deliberate team switch. With autoteam, only one that makes the
+        // teams fairer, and a plain "join" (e.g. the team menu) means the other team.
         if (client.team >= TEAM_ALPHA) {
             if (autoteam) {
-                client.printMessage("Teams are picked automatically to keep them balanced. Type "
-                    + S_COLOR_YELLOW + "spec" + S_COLOR_WHITE + " to stop playing.\n");
+                int other = (client.team == TEAM_ALPHA) ? TEAM_BETA : TEAM_ALPHA;
+                if (requested >= 0 && requested == client.team) {
+                    client.printMessage("You are already in the " + G_GetTeam(client.team).name + S_COLOR_WHITE + " team.\n");
+                    return;
+                }
+                if (this.switchHelps(client, other, true)) {
+                    this.put(client, other);
+                }
                 return;
             }
             if (requested < 0 || requested == client.team) {

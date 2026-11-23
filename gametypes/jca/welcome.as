@@ -23,7 +23,8 @@ void showWelcome(Client@ client) {
         + " - Your killer's HP isn't shown when you die\n";
 
     if (g_jca_autoteam.integer != 0) {
-        msg += " - Teams are picked for you by skill to keep them balanced\n";
+        msg += " - Teams are picked for you by skill to keep them balanced. You can still switch with "
+            + S_COLOR_YELLOW + "join" + S_COLOR_WHITE + " if it makes the teams fairer\n";
     }
     if (g_inactivity_maxtime.integer > 0) {
         msg += " - AFK removal is " + g_inactivity_maxtime.integer + "s\n";
