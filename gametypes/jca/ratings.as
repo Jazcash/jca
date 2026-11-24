@@ -44,6 +44,11 @@ const double RATING_1V1_WEIGHT = 0.5;
 
 const double RATING_E = 2.718281828459045; // the script API has pow() but no exp()
 
+// Automatic rebalance at the start of a round's countdown when the predicted win chances
+// are more than this many percentage points apart (30 = worse than 65% - 35%). 0 = off.
+// Teams are also always balanced when a new game starts (unless this is 0).
+Cvar g_jca_autobalance = Cvar("g_jca_autobalance", "30", 0);
+
 class PlayerRating {
     String steamId;
     String name;
@@ -106,8 +111,13 @@ class RatingSystem {
     }
 
     // Splits everyone on alpha/beta into two teams (sizes differ by at most one)
-    // with the closest total skill, moving as few players as possible.
-    void balanceTeams() {
+    // with the closest total skill, moving as few players as possible. Returns how many
+    // players were moved.
+    // beforeRespawn: everyone is respawned right after (new game / countdown), so moved
+    // players don't need to wait as ghosts.
+    // reason: for automatic balancing. If set, nothing is printed when nobody moves,
+    // otherwise it is printed in front of the result.
+    int balanceTeams(bool beforeRespawn = false, String reason = "") {
         array<Client@> clients;
         array<double> mus;
         for (int t = TEAM_ALPHA; t <= TEAM_BETA; t++) {
@@ -123,7 +133,7 @@ class RatingSystem {
 
         uint n = clients.length();
         if (n < 2) {
-            return;
+            return 0;
         }
 
         // bit i of an assignment set = client i goes to alpha
@@ -186,6 +196,28 @@ class RatingSystem {
             }
         }
 
+        // keep the current teams unless the new split is actually closer (the greedy split
+        // for big games ignores the current teams, and ties could otherwise swap players back
+        // and forth every round)
+        uint currentMask = 0;
+        uint currentAlpha = 0;
+        double currentDiff = 0, newDiff = 0;
+        for (uint i = 0; i < n; i++) {
+            if (clients[i].team == TEAM_ALPHA) {
+                currentMask |= uint(1) << i;
+                currentAlpha++;
+                currentDiff += mus[i];
+            } else {
+                currentDiff -= mus[i];
+            }
+            newDiff += ((bestMask & (uint(1) << i)) != 0) ? mus[i] : -mus[i];
+        }
+        bool currentSizesOk = currentAlpha == n / 2 || currentAlpha == n - n / 2;
+        if (currentSizesOk && abs(newDiff) >= abs(currentDiff) - 0.0001) {
+            bestMask = currentMask;
+        }
+
+        int moved = 0;
         double muAlpha = 0, muBeta = 0, sigmaSqAlpha = 0, sigmaSqBeta = 0;
         for (uint i = 0; i < n; i++) {
             int newTeam = ((bestMask & (uint(1) << i)) != 0) ? TEAM_ALPHA : TEAM_BETA;
@@ -198,7 +230,12 @@ class RatingSystem {
             }
 
             if (clients[i].team != newTeam) {
+                moved++;
                 clients[i].team = newTeam;
+                if (beforeRespawn) {
+                    clients[i].respawn(true); // everyone on a team is respawned right after this
+                    continue;
+                }
                 // during a match the round is restarted, so wait as a ghost
                 bool ghost = match.getState() == MATCH_STATE_PLAYTIME;
                 clients[i].respawn(ghost);
@@ -208,9 +245,14 @@ class RatingSystem {
             }
         }
 
+        if (!reason.empty() && moved == 0) {
+            return 0;
+        }
+
         int chance = rint(this.winChance(muAlpha, sigmaSqAlpha, muBeta, sigmaSqBeta) * 100.0);
-        G_PrintMsg(null, "Teams balanced by rating. Win chance: " + G_GetTeam(TEAM_ALPHA).name + S_COLOR_WHITE + " "
+        G_PrintMsg(null, reason + "Teams balanced by rating. Win chance: " + G_GetTeam(TEAM_ALPHA).name + S_COLOR_WHITE + " "
             + chance + "% - " + (100 - chance) + "% " + G_GetTeam(TEAM_BETA).name + "\n");
+        return moved;
     }
 
     void updateBaseline() {
@@ -476,9 +518,8 @@ class RatingSystem {
         this.save();
     }
 
-    // Printed to everyone at the start of each round: the model's predicted win
-    // chance for the stronger team (same maths as the rating update).
-    void printTeamSkills() {
+    // Alpha's predicted chance of beating beta as the teams stand, or -1 if a team is empty.
+    double currentWinChance() {
         array<double> mu(GS_MAX_TEAMS);
         array<double> sigmaSq(GS_MAX_TEAMS);
         for (int t = TEAM_ALPHA; t <= TEAM_BETA; t++) {
@@ -494,12 +535,32 @@ class RatingSystem {
             }
         }
         if (sigmaSq[TEAM_ALPHA] == 0 || sigmaSq[TEAM_BETA] == 0) {
+            return -1;
+        }
+
+        return this.winChance(mu[TEAM_ALPHA], sigmaSq[TEAM_ALPHA], mu[TEAM_BETA], sigmaSq[TEAM_BETA]);
+    }
+
+    // Called at the start of each round's countdown, before everyone is respawned:
+    // rebalances if the predicted win chances are more than g_jca_autobalance points
+    // apart, otherwise prints the predicted win chance of the stronger team.
+    void roundCountdown() {
+        double pAlpha = this.currentWinChance();
+        if (pAlpha < 0) {
             return;
         }
 
-        double pAlpha = this.winChance(mu[TEAM_ALPHA], sigmaSq[TEAM_ALPHA], mu[TEAM_BETA], sigmaSq[TEAM_BETA]);
         int favoured = (pAlpha >= 0.5) ? TEAM_ALPHA : TEAM_BETA;
         int percent = rint(100.0 * ((favoured == TEAM_ALPHA) ? pAlpha : 1.0 - pAlpha));
+        int threshold = g_jca_autobalance.integer;
+        if (threshold > 0 && percent - (100 - percent) > threshold) {
+            String reason = "Teams are uneven (" + G_GetTeam(favoured).name + S_COLOR_WHITE + " "
+                + S_COLOR_YELLOW + percent + "%" + S_COLOR_WHITE + " favoured). ";
+            if (this.balanceTeams(true, reason) > 0) {
+                return;
+            }
+        }
+
         if (percent <= 50) {
             G_PrintMsg(null, "Teams are evenly matched\n");
         } else {

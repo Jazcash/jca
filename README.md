@@ -6,6 +6,7 @@ The JCA gametype for Warfork is the standard Clan Arena experience with few nota
 - Scoreboard shows total damage dealt, kills, deaths, assists, damage given/taken ratio, MVPs and skill rating. These stay for the whole match: a team change, `callvote rebalance` or `callvote shuffle` no longer resets them
 - MVP: at the end of each round, whoever on each team dealt the most damage to enemies that round gets an MVP, so each team has its own MVP (ties all get one), announced in chat
 - At the start of each round, chat shows the rating model's predicted win chance for the stronger team, e.g. "Alpha is 60% favoured"
+- Automatic balancing: every new game starts with the teams balanced by skill, and if at the start of a round the predicted win chances are more than 30 points apart (worse than 65% - 35%), the teams are rebalanced (same as `callvote rebalance`) and chat says so. `g_jca_autobalance` sets the threshold (0 turns automatic balancing off)
 - An assist is any damage dealt to an enemy who dies later in the same round, if you didn't get the kill
 - Killer's HP is no longer shown upon your death
 - Players are rated per round and their rating is shown in the scoreboard (Skill column)
@@ -25,7 +26,7 @@ Every round updates each player's rating with the Weng-Lin (OpenSkill) Bradley-T
 - Draws count as half a win. Rounds ended by a team shuffle/rebalance are ignored.
 - Rounds with any bot in them aren't rated. Players without a Steam ID aren't rated and count as average players when working out team strength.
 - The scoreboard shows the conservative estimate `mu - 3*sigma`, shifted so new players show 0 and scaled by 4. An established average player sits around 80 and only very weak players go negative.
-- `callvote rebalance` splits the players into the two teams with the closest total `mu` (team sizes differ by at most one), moving as few players as possible, and prints the predicted win chance. `callvote shuffle` is unchanged.
+- `callvote rebalance` splits the players into the two teams with the closest total `mu` (team sizes differ by at most one), moving as few players as possible (nobody moves unless the split gets closer), and prints the predicted win chance. `callvote shuffle` is unchanged.
 - Players see their new rating and the change in the console after each round.
 - Ratings are saved after every rated round to `ratings/jca.txt` in the server's write directory (e.g. `~/.local/share/warfork-2.1/basewf/`), one line per player: `<steam_id> <mu> <sigma> <rounds> <name>`.
 

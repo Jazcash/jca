@@ -17,6 +17,7 @@ void showWelcome(Client@ client) {
         + " - Damaging an enemy who later dies earns an " + S_COLOR_YELLOW + "assist" + S_COLOR_WHITE + "\n"
         + " - Every round is rated: see the " + S_COLOR_YELLOW + "Skill" + S_COLOR_WHITE + " column, and try "
             + S_COLOR_YELLOW + "callvote rebalance" + S_COLOR_WHITE + " for fair teams\n"
+        + " - Very uneven teams are rebalanced by skill at the start of a round, and every game starts balanced\n"
         + " - Players pass through each other during the countdown\n"
         + " - Up to " + S_COLOR_YELLOW + g_teams_maxplayers.integer + "v" + g_teams_maxplayers.integer + S_COLOR_WHITE
             + ": if the teams are full, " + S_COLOR_YELLOW + "join" + S_COLOR_WHITE + " puts you in the queue\n"

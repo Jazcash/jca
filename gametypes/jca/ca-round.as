@@ -61,6 +61,12 @@ class cCARound {
     }
 
     void newGame() {
+        // always start a game with balanced teams (before the stats are cleared below,
+        // since moving players wipes their stats anyway)
+        if (g_jca_autobalance.integer > 0) {
+            ratings.balanceTeams(true, "New game. ");
+        }
+
         gametype.readyAnnouncementEnabled = false;
         gametype.scoreAnnouncementEnabled = true;
         gametype.countdownEnabled = false;
@@ -152,6 +158,7 @@ class cCARound {
             mvp.newRound();
 
             teamManager.evenTeams(); // before the respawn below
+            ratings.roundCountdown(); // may rebalance, so also before the respawn
 
             Entity@ ent;
             Team@ team;
@@ -165,8 +172,6 @@ class cCARound {
                     ent.client.respawn(false);
                 }
             }
-
-            ratings.printTeamSkills();
         }
         break;
 
