@@ -251,7 +251,8 @@ class RatingSystem {
 
         int chance = rint(this.winChance(muAlpha, sigmaSqAlpha, muBeta, sigmaSqBeta) * 100.0);
         G_PrintMsg(null, reason + "Teams balanced by rating. Win chance: " + G_GetTeam(TEAM_ALPHA).name + S_COLOR_WHITE + " "
-            + chance + "% - " + (100 - chance) + "% " + G_GetTeam(TEAM_BETA).name + "\n");
+            + S_COLOR_YELLOW + chance + "%" + S_COLOR_WHITE + " - " + S_COLOR_YELLOW + (100 - chance) + "%" + S_COLOR_WHITE
+            + " " + G_GetTeam(TEAM_BETA).name + "\n");
         return moved;
     }
 
