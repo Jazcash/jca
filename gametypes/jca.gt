@@ -20,5 +20,6 @@ jca/join-rules.as;
 jca/vote-filter.as;
 jca/teams.as;
 jca/welcome.as;
+jca/map-pool.as;
 
 legacy/quake1.as;

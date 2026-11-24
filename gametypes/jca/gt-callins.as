@@ -238,6 +238,7 @@ void GT_ThinkRules() {
     spawnGhosting.think();
     teamManager.think();
     spectatorVoteFilter.think(); // after teamManager, which may move spectators onto a team
+    syncMapPool();
 
     // print count of players alive and show class icon in the HUD
 
@@ -355,9 +356,7 @@ void GT_InitGametype() {
         // the config file doesn't exist or it's empty, create it
         config = "// '" + gametype.title + "' gametype configuration file\n"
             + "// This config will be executed each time the gametype is started\n"
-            + "\n\n// map rotation\n"
-            + "set g_maplist \"wfca1\" // list of maps in automatic rotation\n"
-            + "set g_maprotation \"0\"   // 0 = same map, 1 = in order, 2 = random\n"
+            + "// map rotation (g_maplist, g_maprotation) is set in server.cfg, not here\n"
             + "\n// game settings\n"
             + "set g_scorelimit \"11\"\n"
             + "set g_timelimit \"0\"\n"
@@ -389,6 +388,8 @@ void GT_InitGametype() {
     }
 
     caTimelimit1v1 = g_ca_timelimit1v1.integer;
+
+    syncMapPool();
 
     ratings.load();
 
