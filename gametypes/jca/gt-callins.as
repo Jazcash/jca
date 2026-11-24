@@ -127,6 +127,7 @@ void GT_ScoreEvent(Client@ client, const String& score_event, const String& args
             assists.reset(client.playerNum);
             mvp.reset(client.playerNum);
             statsCarry.reset(client); // the slot may be reused by someone else
+            spectatorVoteFilter.reset(client);
         }
     } else if (score_event == "rebalance" || score_event == "shuffle") {
         // The engine has wiped everyone's stats; statsCarry keeps kills, deaths and damage.
@@ -155,6 +156,10 @@ void GT_PlayerRespawn(Entity@ ent, int old_team, int new_team) {
         // totals carry over (see stats-carry.as), but this round's links don't
         assists.clearRound(ent.playerNum);
         mvp.clearRound(ent.playerNum);
+    }
+
+    if (old_team == TEAM_SPECTATOR && new_team != old_team && @ent.client != null) {
+        spectatorVoteFilter.restore(ent.client); // before the engine can see them as idle
     }
 
     pingLimit.playerRespawned(ent, old_team, new_team);
@@ -232,6 +237,7 @@ void GT_ThinkRules() {
     handicapBlock.think();
     spawnGhosting.think();
     teamManager.think();
+    spectatorVoteFilter.think(); // after teamManager, which may move spectators onto a team
 
     // print count of players alive and show class icon in the HUD
 

@@ -17,6 +17,7 @@ JCA is a custom **gametype for Warfork**, a Quake-style arena FPS built on the q
 - Handicap block: the engine's `handicap` userinfo (cuts the player's damage by 1-90%) can't be turned off from script, so `HandicapBlock` ([join-rules.as](../gametypes/jca/join-rules.as)) moves anyone on a team with an effective handicap to spectator, checked on respawn and on the `userinfochanged` score event.
 - Welcome message on entering the game: a one-line pointer to jazcash.com/jca, shown in chat and as a centre-print ([welcome.as](../gametypes/jca/welcome.as)).
 - Team joining is handled by script ([teams.as](../gametypes/jca/teams.as)): `G_RegisterCommand("join")` overrides the engine's `join`/`enterqueue`/`leavequeue` (an existing command name registered from script is routed to `GT_Command`). Cap per team is the engine cvar `g_teams_maxplayers` (8), extras wait in a FIFO queue filled every frame, placement is by team size then total rating mu. `g_jca_autoteam 1` blocks team choice/switching and evens teams that differ by 2+ at each PREROUND. The engine's challengers queue is unused (it only runs outside PLAYTIME). Callvote `put`/bots still go through the engine directly.
+- Callvotes: spectators only count towards the required yes votes if they vote. The engine ignores voters whose `lastActivity` is older than `g_inactivity_maxtime` unless they voted, so `SpectatorVoteFilter` ([vote-filter.as](../gametypes/jca/vote-filter.as)) writes a stale `lastActivity` to every spectator each frame and restores it when they join a team. The engine's `vote` command itself can't be blocked from script (registering it replaces the engine handler).
 - A `fish` client command prints the caller's steam_id (debug helper).
 
 ## Layout
@@ -39,6 +40,7 @@ gametypes/
                     (consumed by ~/jazcash.com, see server/utils/jca/ingest.ts there)
     utils.as        Warmup/countdown setup, formatFloat
     join-rules.as   SpawnGhosting (countdown ghost move), PingLimit (g_jca_maxping), HandicapBlock
+    vote-filter.as  SpectatorVoteFilter: non-voting spectators don't count towards callvotes
     teams.as        TeamManager: join override, 8v8 cap, join queue, skill-based team placement
     welcome.as      showWelcome: one-line welcome shown to each player on "enterGame" (every map load)
   generic/, shared/, legacy/

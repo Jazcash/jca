@@ -12,6 +12,7 @@ The JCA gametype for Warfork is the standard Clan Arena experience with few nota
 - Players are rated per round and their rating is shown in the scoreboard (Skill column)
 - During the pre-round countdown players pass through each other, so spawn clumps don't block. It ends at "Fight!": collisions come back straight away, except for players standing inside each other, who keep it only until they've moved apart (1.5 seconds at most)
 - Players idle for 30 seconds during a round are moved to spectator
+- Spectators only count towards a callvote if they vote: one who doesn't vote isn't added to the number of yes votes needed
 - Handicap is disabled: anyone with `handicap` set above 0 is moved to spectator until they type `handicap 0`
 - Teams are capped at 8v8, with unlimited spectators. If both teams are full, `join` puts you in a queue and you're added as soon as a slot frees up (type `leavequeue` to leave it)
 - You can't pick your team: joiners go to the team with fewer players, or if equal, the one with lower total skill. If players leave and teams end up 2 or more apart, someone is moved between rounds to even them, picking whoever keeps total skill closest. You can still switch sides yourself (`join`, or the team menu) at any time if it makes the teams fairer: it closes a size gap, or keeps sizes within one and brings the predicted win chance at least 1 point closer to 50% (`g_jca_autoteam 0` turns all this off and allows free team choice)
