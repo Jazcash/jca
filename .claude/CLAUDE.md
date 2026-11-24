@@ -15,7 +15,7 @@ JCA is a custom **gametype for Warfork**, a Quake-style arena FPS built on the q
 - Countdown ghosting: `PMFEAT_GHOSTMOVE` during PREROUND only. `roundStarted()` (called on the switch to ROUND) clears it for everyone not overlapping another player; overlapping players keep it until clear of the other remaining ghosts, capped at `GHOST_RELEASE_MAX_MS` ([join-rules.as](../gametypes/jca/join-rules.as)). Player-vs-player blocking is decided in pmove, which also runs on clients, so teammate-only phasing isn't possible from the server.
 - Join ping limit `g_jca_maxping` (currently disabled: default and jca.cfg are 0; it was 150), checked only when a spectator joins a team ([join-rules.as](../gametypes/jca/join-rules.as)).
 - Handicap block: the engine's `handicap` userinfo (cuts the player's damage by 1-90%) can't be turned off from script, so `HandicapBlock` ([join-rules.as](../gametypes/jca/join-rules.as)) moves anyone on a team with an effective handicap to spectator, checked on respawn and on the `userinfochanged` score event.
-- Welcome message on entering the game: chat/console intro plus a centre-print ([welcome.as](../gametypes/jca/welcome.as)). Keep it in sync with gameplay changes.
+- Welcome message on entering the game: a one-line pointer to jazcash.com/jca, shown in chat and as a centre-print ([welcome.as](../gametypes/jca/welcome.as)).
 - Team joining is handled by script ([teams.as](../gametypes/jca/teams.as)): `G_RegisterCommand("join")` overrides the engine's `join`/`enterqueue`/`leavequeue` (an existing command name registered from script is routed to `GT_Command`). Cap per team is the engine cvar `g_teams_maxplayers` (8), extras wait in a FIFO queue filled every frame, placement is by team size then total rating mu. `g_jca_autoteam 1` blocks team choice/switching and evens teams that differ by 2+ at each PREROUND. The engine's challengers queue is unused (it only runs outside PLAYTIME). Callvote `put`/bots still go through the engine directly.
 - A `fish` client command prints the caller's steam_id (debug helper).
 
@@ -40,7 +40,7 @@ gametypes/
     utils.as        Warmup/countdown setup, formatFloat
     join-rules.as   SpawnGhosting (countdown ghost move), PingLimit (g_jca_maxping), HandicapBlock
     teams.as        TeamManager: join override, 8v8 cap, join queue, skill-based team placement
-    welcome.as      showWelcome: intro text printed to each player on "enterGame" (every map load)
+    welcome.as      showWelcome: one-line welcome shown to each player on "enterGame" (every map load)
   generic/, shared/, legacy/
                   Stock Warfork scripts, copied here for reference and IDE type resolution.
                   The live server loads its own copies from the game's pk3s, so editing these
