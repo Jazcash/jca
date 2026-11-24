@@ -101,7 +101,7 @@ class MvpTracker {
         }
         if (!names.empty()) {
             G_PrintMsg(null, G_GetTeam(teamNum).name + S_COLOR_WHITE + " MVP: " + names + S_COLOR_WHITE
-                + " (" + rint(best) + " damage)\n");
+                + " (" + S_COLOR_YELLOW + rint(best) + S_COLOR_WHITE + " damage)\n");
         }
     }
 }
