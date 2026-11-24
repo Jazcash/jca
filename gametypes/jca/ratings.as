@@ -200,7 +200,11 @@ class RatingSystem {
             if (clients[i].team != newTeam) {
                 clients[i].team = newTeam;
                 // during a match the round is restarted, so wait as a ghost
-                clients[i].respawn(match.getState() == MATCH_STATE_PLAYTIME);
+                bool ghost = match.getState() == MATCH_STATE_PLAYTIME;
+                clients[i].respawn(ghost);
+                if (ghost) {
+                    clients[i].getEnt().spawnqueueAdd(); // teammate chasecam, as in teams.as put()
+                }
             }
         }
 

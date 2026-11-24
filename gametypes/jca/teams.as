@@ -178,6 +178,11 @@ class TeamManager {
         bool ghost = match.getState() == MATCH_STATE_PLAYTIME && caRound.state != CA_ROUNDSTATE_PREROUND;
         client.team = team;
         client.respawn(ghost);
+        if (ghost) {
+            // like the engine's join: the HOLD spawn queue (with deadcam) puts them in a
+            // teammate chasecam instead of leaving them in freecam
+            client.getEnt().spawnqueueAdd();
+        }
         G_PrintMsg(null, client.name + S_COLOR_WHITE + " joined the " + G_GetTeam(team).name + S_COLOR_WHITE + " team.\n");
     }
 
