@@ -2,14 +2,22 @@
 
 Cvar g_jca_maxping = Cvar("g_jca_maxping", "0", 0); // 0 = no limit (disabled for now, was 150)
 
-// Countdown ghosting: during the pre-round countdown players pass through each other
+// Countdown ghosting: during the pre-round countdown players pass through their teammates
 // (PMFEAT_GHOSTMOVE only changes what blocks their own movement, so shots still hit them).
+// Ghost move can't be limited to teammates: it makes the player pass through every player,
+// and player collisions are predicted on the client too, so the server can't filter them by
+// team. Instead anyone with a live enemy within GHOST_ENEMY_RANGE loses ghost move (checked
+// every frame), so enemies who meet during the countdown block each other while teammates
+// elsewhere still phase. The range is large so the client hears it's solid again (ping plus a
+// snapshot) before it reaches the enemy, otherwise it would mispredict and snap back. A player
+// standing inside someone keeps ghost move even near an enemy, so nobody gets stuck.
 // It ends at "Fight!": everyone not standing inside another player gets collisions back on
 // that frame. Players who are inside each other at that moment would get stuck if both turned
 // solid, so they keep ghost move only until they're clear of each other (overlaps with players
 // who are already solid don't count, so a leftover ghost can't keep walking through people),
 // and never for longer than GHOST_RELEASE_MAX_MS.
 const uint GHOST_RELEASE_MAX_MS = 1500;
+const float GHOST_ENEMY_RANGE = 200;
 
 class SpawnGhosting {
     bool[] ghosted;
@@ -45,30 +53,65 @@ class SpawnGhosting {
         return @ent != null && ent.inuse && !ent.isGhosting() && ent.team >= TEAM_ALPHA;
     }
 
+    // true if b's origin is within the box of half-widths (xy, xy, z) around a's
+    bool within(Entity@ a, Entity@ b, float xy, float z) {
+        Vec3 pa = a.origin;
+        Vec3 pb = b.origin;
+        float dx = pa.x - pb.x;
+        float dy = pa.y - pb.y;
+        float dz = pa.z - pb.z;
+        if (dx < 0) dx = -dx;
+        if (dy < 0) dy = -dy;
+        if (dz < 0) dz = -dz;
+        return dx < xy && dy < xy && dz < z;
+    }
+
     // onlyGhosted: only count players who still have ghost move
     bool overlapsAnyone(Entity@ ent, bool onlyGhosted) {
-        Vec3 a = ent.origin;
         for (int i = 0; i < maxClients; i++) {
             if (i == ent.playerNum || (onlyGhosted && !this.ghosted[i])) {
                 continue;
             }
             Entity@ other = @G_GetClient(i).getEnt();
-            if (!this.isLivePlayer(other)) {
-                continue;
-            }
-            Vec3 b = other.origin;
             // player boxes are 32x32x64 (less when crouched, so this errs on the safe side)
-            float dx = a.x - b.x;
-            float dy = a.y - b.y;
-            float dz = a.z - b.z;
-            if (dx < 0) dx = -dx;
-            if (dy < 0) dy = -dy;
-            if (dz < 0) dz = -dz;
-            if (dx < 33 && dy < 33 && dz < 65) {
+            if (this.isLivePlayer(other) && this.within(ent, other, 33, 65)) {
                 return true;
             }
         }
         return false;
+    }
+
+    bool enemyNear(Entity@ ent) {
+        for (int i = 0; i < maxClients; i++) {
+            Entity@ other = @G_GetClient(i).getEnt();
+            if (this.isLivePlayer(other) && other.team != ent.team
+                    && this.within(ent, other, GHOST_ENEMY_RANGE, GHOST_ENEMY_RANGE)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // called every frame during the countdown: ghost move only while no enemy is close
+    void countdownThink() {
+        // decide everyone before changing anyone, so the order doesn't matter
+        int[] want(maxClients); // -1 leave alone, 0 off, 1 on
+        for (int i = 0; i < maxClients; i++) {
+            want[i] = -1;
+            Entity@ ent = @G_GetClient(i).getEnt();
+            if (!this.isLivePlayer(ent)) {
+                continue;
+            }
+            bool ghost = !this.enemyNear(ent) || (this.ghosted[i] && this.overlapsAnyone(ent, false));
+            if (ghost != this.ghosted[i]) {
+                want[i] = ghost ? 1 : 0;
+            }
+        }
+        for (int i = 0; i < maxClients; i++) {
+            if (want[i] >= 0) {
+                this.setGhost(@G_GetClient(i), want[i] == 1);
+            }
+        }
     }
 
     // called from cCARound when the round state goes to ROUND ("Fight!")
@@ -90,10 +133,11 @@ class SpawnGhosting {
         }
     }
 
-    // called every frame: outside the countdown, release anyone still ghosted once they're
+    // called every frame: during the countdown, see countdownThink; otherwise release anyone still ghosted once they're
     // clear of the other ghosts (or the time cap runs out)
     void think() {
         if (caRound.state == CA_ROUNDSTATE_PREROUND) {
+            this.countdownThink();
             return;
         }
         bool timeUp = levelTime >= this.releaseDeadline;
