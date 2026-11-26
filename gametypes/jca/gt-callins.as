@@ -452,8 +452,9 @@ void GT_InitGametype() {
     }
 
     // define the scoreboard layout
-    // the " " title is the flag column (flags.as), which has no heading
-    G_ConfigString(CS_SCB_PLAYERTAB_TITLES, "AVATAR \" \" Name Dmg K D A DG/DR MVP Skill Ping R");
+    // the flag column (flags.as) has no heading: "^7" is just a colour code, so it draws nothing. Never put
+    // quotes in a configstring: the server sends them quoted, and an extra quote breaks clients' parsing
+    G_ConfigString(CS_SCB_PLAYERTAB_TITLES, "AVATAR ^7 Name Dmg K D A DG/DR MVP Skill Ping R");
     G_ConfigString(CS_SCB_PLAYERTAB_LAYOUT, "%a l1 %p l1.25 %n 128 %i 40 %i 20 %i 20 %i 20 %s 42 %i 32 %s 36 %l 38 %r l1");
 
     // add commands
