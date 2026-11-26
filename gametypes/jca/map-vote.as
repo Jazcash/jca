@@ -32,7 +32,8 @@ const uint MAPVOTE_RESULT_MS = 2000; // the result is shown this long before the
 const String MAPVOTE_TITLE = "Vote for the next map";
 // longest picture-row label (pictureRow): 1024 minus the rest of the client's menu_open line, with margin
 const uint MAPVOTE_MAX_LABEL = 920;
-const uint MAPVOTE_ROW_W = 820; // dp: three 264dp buttons plus margins
+const uint MAPVOTE_ROW_W = 840; // dp: three buttons of 256 + 2*4 padding + 2*4 margin = 816, plus slack
+// (the stock button style's 8dp padding made 264dp-wide ones wrap the third map onto a second line)
 
 class MapVote {
     array<String> choices;
@@ -162,7 +163,7 @@ class MapVote {
             String m = this.choices[i];
             String pic = "gfx/jca/maps/" + m + ".jpg";
             row += "<button command='cmd mapvote " + (i + 1) + "' onclick='$onCustomClick'"
-                + " style='display:inline-block;width:264dp;margin:0 4dp;'>"
+                + " style='display:inline-block;width:256dp;padding:4dp;margin:0 4dp;'>"
                 + (G_FileExists(pic) ? "<img src='/" + pic + "' style='width:250dp;height:140dp;'/>"
                                      : "<div style='height:140dp;'></div>")
                 + "<br/>" + m + "</button>";
