@@ -28,7 +28,12 @@ Cvar g_jca_mapvote_page("g_jca_mapvote_page", "1", 0); // 0 uses the stock menu 
 
 const uint MAPVOTE_CHOICES = 3;
 const uint MAPVOTE_RESULT_MS = 2000; // the result is shown this long before the map loads
-const String MAPVOTE_PAGE = "jca_mapvote_v1"; // the page in the pak, VERSION in scripts/build-mapvote-pak.sh
+const String MAPVOTE_PAGE = "jca_mapvote_v2"; // the page in the pak, VERSION in scripts/build-mapvote-pak.sh
+
+// Live tally for the page's vote bars: "<votes 1> <votes 2> <votes 3> <voters>", or "" when no vote
+// is on. CS_GENERAL and +1 are the alive counts (GT_ThinkRules). The UI script has no name for
+// CS_GENERAL, so showMenu passes the index to the page, which polls it (game.cs).
+const int MAPVOTE_CS = CS_GENERAL + 2;
 
 class MapVote {
     array<String> choices;
@@ -38,6 +43,7 @@ class MapVote {
     bool gameFinished = false; // set by GT_ThinkRules only around the launchState that ends a game
     bool shown = false; // the page has been sent (open stays true from the end of the game)
     uint openedAt = 0;
+    String published = ""; // last value set on MAPVOTE_CS
     uint doneAt = 0;
     String winner;
 
@@ -116,6 +122,7 @@ class MapVote {
     void show() {
         this.shown = true;
         this.openedAt = levelTime; // g_jca_mapvote_time counts from here
+        this.publish(true); // before the page goes out, so its first poll has the tally
 
         String list = "";
         for (uint i = 0; i < this.choices.length(); i++) {
@@ -140,6 +147,7 @@ class MapVote {
                 String m = this.choices[i];
                 cmd += " \"" + m + "\" " + (G_FileExists("gfx/jca/maps/" + m + ".jpg") ? "1" : "0");
             }
+            cmd += " " + MAPVOTE_CS;
         } else {
             cmd = "mecu \"Vote for the next map\"";
             for (uint i = 0; i < this.choices.length(); i++) {
@@ -157,6 +165,21 @@ class MapVote {
             }
         }
         return n;
+    }
+
+    // keeps MAPVOTE_CS up to date; configstrings go to every client, so only set it on a change
+    void publish(bool on) {
+        String value = "";
+        if (on) {
+            for (uint i = 0; i < this.choices.length(); i++) {
+                value += this.count(int(i)) + " ";
+            }
+            value += this.humans();
+        }
+        if (value != this.published) {
+            this.published = value;
+            G_ConfigString(MAPVOTE_CS, value);
+        }
     }
 
     String tally() {
@@ -188,7 +211,9 @@ class MapVote {
         this.votes[client.playerNum] = n - 1;
         if (prev != n - 1) {
             G_PrintMsg(null, client.name + "^7 voted for ^3" + this.choices[n - 1] + "\n");
-            G_CenterPrintMsg(null, this.tally());
+            if (g_jca_mapvote_page.integer == 0) {
+                G_CenterPrintMsg(null, this.tally()); // the page shows bars instead
+            }
         }
     }
 
@@ -211,6 +236,7 @@ class MapVote {
             }
             return;
         }
+        this.publish(true); // also once more after the last vote, so the bars show the final count
 
         int voters = this.humans();
         int voted = 0;

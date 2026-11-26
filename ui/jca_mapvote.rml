@@ -3,16 +3,20 @@ JCA end-of-game map vote page. It lives in the vote pak as ui/porkui/jca_mapvote
 (scripts/build-mapvote-pak.sh) and the server opens it with the "meop" game command
 (gametypes/jca/map-vote.as showMenu):
 
-    meop jca_mapvote_v<N> <map1> <pic1> <map2> <pic2> <map3> <pic3>
+    meop jca_mapvote_v<N> <map1> <pic1> <map2> <pic2> <map3> <pic3> <cs>
 
-cgame turns that into "menu_open jca_mapvote_v<N> param1 <map1> param2 <pic1> ...", so the page
-reads its maps from the URL parameters. <picN> is 1 when gfx/jca/maps/<mapN>.jpg is in the pak.
-Clicking a map sends "mapvote <n>" to the server and closes the page; Esc closes it without voting.
+cgame turns that into "menu_open jca_mapvote_v<N> param1 <map1> param2 <pic1> ... param7 <cs>", so
+the page reads its maps from the URL parameters. <picN> is 1 when gfx/jca/maps/<mapN>.jpg is in the
+pak. <cs> is the configstring the server keeps the live tally in ("<votes1> <votes2> <votes3>
+<voters>", MAPVOTE_CS), which the page polls to draw a bar under each map. The UI script has no
+name for the gametype configstrings (CS_GENERAL), hence passing the index.
+Clicking a map sends "mapvote <n>" and highlights it; the page stays open (to watch the bars)
+until Esc or the map change.
 
-The client caches pages by name, so any change to this file needs a new <N> (PAGE_VERSION in the
+The client caches pages by name, so any change to this file needs a new <N> (VERSION in the
 build script, MAPVOTE_PAGE in map-vote.as) and with it a new pak name.
 It deliberately has no template: porkui_ingame (template_ingame.rml) is what draws the stock
-menu's box, so this page is just the maps on a transparent full-screen body.
+menu's box, so this page is just our panel on a transparent full-screen body.
 -->
 <rml>
 <head>
@@ -22,33 +26,37 @@ menu's box, so this page is just the maps on a transparent full-screen body.
 	<style>
 		#mv {
 			position: absolute;
-			top: 28%;
+			top: 26%;
 			width: 100%;
 			text-align: center;
 		}
-		#mv-title {
+		#mv-panel {
 			display: inline-block;
-			padding: 6dp 18dp;
-			margin-bottom: 14dp;
+			padding: 14dp 16dp 10dp 16dp;
+			background: #0b0b12f2;
+			border: 1dp #ffffff28;
+		}
+		#mv-title {
+			margin-bottom: 12dp;
 			font-size: 24dp;
-			background: #101018c8;
-			darken-font-effect: shadow;
-			darken-offset: 1dp 1dp;
-			darken-color: black;
 		}
 		.mv-map {
 			display: inline-block;
 			width: 320dp;
-			margin: 0 10dp;
+			margin: 0 8dp;
 			padding: 6dp;
-			background: #101018d8;
-			border: 2dp #ffffff30;
+			background: #1a1a26;
+			border: 2dp #ffffff20;
 			font-size: 18dp;
 			color: #ffffff;
 		}
 		.mv-map:hover {
-			background: #3c2f66e8;
+			background: #3c2f66;
 			border: 2dp #ffffffd0;
+		}
+		.mv-map.mv-picked {
+			background: #4a3a14;
+			border: 2dp #e0b030;
 		}
 		.mv-pic {
 			display: block;
@@ -64,24 +72,41 @@ menu's box, so this page is just the maps on a transparent full-screen body.
 		.mv-name {
 			display: block;
 			padding-top: 6dp;
-			darken-font-effect: shadow;
-			darken-offset: 1dp 1dp;
-			darken-color: black;
+		}
+		.mv-bar {
+			display: block;
+			height: 10dp;
+			margin-top: 6dp;
+			background: #00000090;
+		}
+		.mv-fill {
+			display: block;
+			width: 0%;
+			height: 10dp;
+			background: #e0b030;
+		}
+		.mv-count {
+			display: block;
+			padding-top: 3dp;
+			font-size: 14dp;
+			color: #ffffffc0;
 		}
 		#mv-hint {
 			margin-top: 10dp;
 			font-size: 13dp;
-			color: #ffffffb0;
-			darken-font-effect: shadow;
-			darken-offset: 1dp 1dp;
-			darken-color: black;
+			color: #ffffff90;
 		}
 	</style>
 	<script>
+		int mvCs = -1;
+		int mvTimer = -1;
+		int mvChoices = 0;
+
 		void onMapVoteShow( Element @body, Event @ev )
 		{
 			const Dictionary @dict = body.ownerDocument.URL.getParameters();
 			String rml = '';
+			mvChoices = 0;
 			for( int i = 0; i < 3; i++ ) {
 				String @map = null;
 				String @pic = null;
@@ -90,32 +115,94 @@ menu's box, so this page is just the maps on a transparent full-screen body.
 				if( @map == null || map.empty() ) {
 					break;
 				}
-				rml += '<div class="mv-map" choice="' + ( i + 1 ) + '" onclick="$onMapVoteClick">';
+				rml += '<div class="mv-map" id="mv-map' + ( i + 1 ) + '" choice="' + ( i + 1 ) + '" onclick="$onMapVoteClick">';
 				if( @pic != null && pic == '1' ) {
 					rml += '<img class="mv-pic" src="/gfx/jca/maps/' + map + '.jpg" />';
 				} else {
 					rml += '<div class="mv-nopic"></div>';
 				}
-				rml += '<div class="mv-name">' + map + '</div></div>';
+				rml += '<div class="mv-name">' + map + '</div>';
+				rml += '<div class="mv-bar"><div class="mv-fill" id="mv-fill' + ( i + 1 ) + '"></div></div>';
+				rml += '<div class="mv-count" id="mv-count' + ( i + 1 ) + '">0 votes</div>';
+				rml += '</div>';
+				mvChoices++;
 			}
 			body.getElementById( 'mv-maps' ).setInnerRML( rml );
+
+			String @cs = null;
+			dict.get( 'param7', @cs );
+			mvCs = ( @cs != null && !cs.empty() ) ? cs.toInt() : -1;
+			mapVoteUpdate();
+			if( mvTimer == -1 && mvCs >= 0 ) {
+				mvTimer = window.setInterval( mapVotePoll, 200 );
+			}
 		}
 
+		void onMapVoteHide( Element @body, Event @ev )
+		{
+			if( mvTimer != -1 ) {
+				window.clearInterval( mvTimer );
+				mvTimer = -1;
+			}
+		}
+
+		bool mapVotePoll()
+		{
+			mapVoteUpdate();
+			return true;
+		}
+
+		// tally: "<votes1> <votes2> <votes3> <voters>"; bars are each map's share of the voters
+		void mapVoteUpdate()
+		{
+			if( mvCs < 0 ) {
+				return;
+			}
+			String tally = game.cs( mvCs );
+			if( tally.empty() ) {
+				return;
+			}
+			int voters = tally.getToken( mvChoices ).toInt();
+			Element @body = @window.document.body;
+			for( int i = 0; i < mvChoices; i++ ) {
+				int n = tally.getToken( i ).toInt();
+				Element @fill = body.getElementById( 'mv-fill' + ( i + 1 ) );
+				Element @count = body.getElementById( 'mv-count' + ( i + 1 ) );
+				if( @fill != null ) {
+					int pct = voters > 0 ? ( 100 * n ) / voters : 0;
+					fill.css( 'width', '' + pct + '%' );
+				}
+				if( @count != null ) {
+					count.setInnerRML( '' + n + ( n == 1 ? ' vote' : ' votes' ) );
+				}
+			}
+		}
+
+		// votes and stays open, so the bars can be watched; clicking another map changes the vote
 		void onMapVoteClick( Element @self, Event @ev )
 		{
 			String choice = self.getAttr( 'choice', '' );
-			window.close();
-			if( !choice.empty() ) {
-				game.execAppend( 'cmd mapvote ' + choice + '\n' );
+			if( choice.empty() ) {
+				return;
+			}
+			game.execAppend( 'cmd mapvote ' + choice + '\n' );
+			Element @body = @window.document.body;
+			for( int i = 1; i <= mvChoices; i++ ) {
+				Element @map = body.getElementById( 'mv-map' + i );
+				if( @map != null ) {
+					map.setClass( 'mv-picked', ( '' + i ) == choice );
+				}
 			}
 		}
 	</script>
 </head>
-<body onshow="$onMapVoteShow">
+<body onshow="$onMapVoteShow" onhide="$onMapVoteHide">
 	<div id="mv">
-		<div id="mv-title">Vote for the next map</div>
-		<div id="mv-maps"></div>
-		<div id="mv-hint">Click a map to vote. Esc closes this, and mapvote 1, 2 or 3 in the console still votes.</div>
+		<div id="mv-panel">
+			<div id="mv-title">Vote for the next map</div>
+			<div id="mv-maps"></div>
+			<div id="mv-hint">Click a map to vote (click another to change it). Esc closes this; mapvote 1, 2 or 3 in the console also votes.</div>
+		</div>
 	</div>
 </body>
 </rml>

@@ -14,11 +14,12 @@
 # VERSION: clients keep stale copies of a pak name they've seen and cache pages by name. VERSION
 # names both the pak and the page, and must match MAPVOTE_PAGE in map-vote.as. Never reuse a
 # version, and never put "pure" in the name (see the flags notes in .claude/CLAUDE.md).
-# Earlier names, all retired: jca_mapshots_v1.pk3 and jca_mapshots_v2.pk3 (pictures only, test server).
+# Earlier names, all retired: jca_mapshots_v1.pk3 and jca_mapshots_v2.pk3 (pictures only, test server),
+# jca_mapvote_v1.pk3 (test server).
 # Needs node and network access for npm. Deploy the result with scripts/deploy.sh.
 set -euo pipefail
 
-VERSION=1
+VERSION=2
 PAK_NAME=jca_mapvote_v$VERSION.pk3
 PAGE_VERSION=$VERSION
 W=512
