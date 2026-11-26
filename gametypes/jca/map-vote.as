@@ -3,13 +3,15 @@
 // random one of the tied maps, and no votes at all to a random one of the three.
 //
 // The menu is our own UI page, ui/porkui/jca_mapvote_v<N>.rml (source ui/jca_mapvote.rml), opened
-// with the "meop" game command (cgame CG_SC_MenuOpen -> menu_open). It's just the three maps with
-// pictures, without the stock menu's box. Clicking one sends "mapvote <n>", which reaches
-// GT_Command; `mapvote` alone reopens the page. The page and the pictures (gfx/jca/maps/<map>.jpg)
-// are in assets/jca_mapvote_v<N>.pk3 (scripts/build-mapvote-pak.sh), put on the pure list at map
-// load like the flags pak (flags.as has the rules: no "pure" in the name, a new version whenever the
-// contents change; clients also cache pages by name, so MAPVOTE_PAGE must change with it). We ship
-// our own pictures because a client only has a map's levelshot if it has downloaded that map.
+// with the "meop" game command (cgame CG_SC_MenuOpen -> menu_open). It's the three maps with their
+// levelshots and live vote bars on a plain panel, without the stock menu's box. Clicking one sends
+// "mapvote <n>", which reaches GT_Command; `mapvote` alone reopens the page. The pictures are each
+// map's own levelshot from its pak (stock <levelshot> element, with the game's "unknown map" picture
+// when the player doesn't have it), so the only download is the page itself: assets/jca_mapvote_v<N>.pk3
+// (scripts/build-mapvote-pak.sh, a few KB), put on the pure list at map load like the flags pak
+// (flags.as has the rules: no "pure" in the name, a new version whenever the contents change, since a
+// client with an older copy under the same name fails the pure check; clients also cache pages by
+// name, so MAPVOTE_PAGE must change with it).
 // If the page ever misbehaves, `g_jca_mapvote_page 0` (rcon, live) falls back to the stock custom
 // menu ("mecu", cgame CG_SC_MenuCustom -> ui/porkui/custom.rml) with plain stacked map names.
 //
@@ -28,7 +30,7 @@ Cvar g_jca_mapvote_page("g_jca_mapvote_page", "1", 0); // 0 uses the stock menu 
 
 const uint MAPVOTE_CHOICES = 3;
 const uint MAPVOTE_RESULT_MS = 2000; // the result is shown this long before the map loads
-const String MAPVOTE_PAGE = "jca_mapvote_v2"; // the page in the pak, VERSION in scripts/build-mapvote-pak.sh
+const String MAPVOTE_PAGE = "jca_mapvote_v3"; // the page in the pak, VERSION in scripts/build-mapvote-pak.sh
 
 // Live tally for the page's vote bars: "<votes 1> <votes 2> <votes 3> <voters>", or "" when no vote
 // is on. CS_GENERAL and +1 are the alive counts (GT_ThinkRules). The UI script has no name for
@@ -144,8 +146,7 @@ class MapVote {
         if (g_jca_mapvote_page.integer != 0) {
             cmd = "meop " + MAPVOTE_PAGE;
             for (uint i = 0; i < this.choices.length(); i++) {
-                String m = this.choices[i];
-                cmd += " \"" + m + "\" " + (G_FileExists("gfx/jca/maps/" + m + ".jpg") ? "1" : "0");
+                cmd += " \"" + this.choices[i] + "\"";
             }
             cmd += " " + MAPVOTE_CS;
         } else {

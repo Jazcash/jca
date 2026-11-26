@@ -3,11 +3,12 @@ JCA end-of-game map vote page. It lives in the vote pak as ui/porkui/jca_mapvote
 (scripts/build-mapvote-pak.sh) and the server opens it with the "meop" game command
 (gametypes/jca/map-vote.as showMenu):
 
-    meop jca_mapvote_v<N> <map1> <pic1> <map2> <pic2> <map3> <pic3> <cs>
+    meop jca_mapvote_v<N> <map1> <map2> <map3> <cs>
 
-cgame turns that into "menu_open jca_mapvote_v<N> param1 <map1> param2 <pic1> ... param7 <cs>", so
-the page reads its maps from the URL parameters. <picN> is 1 when gfx/jca/maps/<mapN>.jpg is in the
-pak. <cs> is the configstring the server keeps the live tally in ("<votes1> <votes2> <votes3>
+cgame turns that into "menu_open jca_mapvote_v<N> param1 <map1> ... param4 <cs>", so the page reads
+its maps from the URL parameters. Pictures are the stock <levelshot> element: the map's own
+levelshots/<map> from its pak, or the game's built-in "unknown map" picture (PATH_UKNOWN_MAP_PIC)
+when the player doesn't have one, e.g. for a map they haven't downloaded yet. <cs> is the configstring the server keeps the live tally in ("<votes1> <votes2> <votes3>
 <voters>", MAPVOTE_CS), which the page polls to draw a bar under each map. The UI script has no
 name for the gametype configstrings (CS_GENERAL), hence passing the index.
 Clicking a map sends "mapvote <n>" and highlights it; the page stays open (to watch the bars)
@@ -63,12 +64,6 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 			width: 320dp;
 			height: 180dp;
 		}
-		.mv-nopic {
-			display: block;
-			width: 320dp;
-			height: 180dp;
-			background: #00000080;
-		}
 		.mv-name {
 			display: block;
 			padding-top: 6dp;
@@ -109,18 +104,12 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 			mvChoices = 0;
 			for( int i = 0; i < 3; i++ ) {
 				String @map = null;
-				String @pic = null;
-				dict.get( 'param' + ( 2 * i + 1 ), @map );
-				dict.get( 'param' + ( 2 * i + 2 ), @pic );
+				dict.get( 'param' + ( i + 1 ), @map );
 				if( @map == null || map.empty() ) {
 					break;
 				}
 				rml += '<div class="mv-map" id="mv-map' + ( i + 1 ) + '" choice="' + ( i + 1 ) + '" onclick="$onMapVoteClick">';
-				if( @pic != null && pic == '1' ) {
-					rml += '<img class="mv-pic" src="/gfx/jca/maps/' + map + '.jpg" />';
-				} else {
-					rml += '<div class="mv-nopic"></div>';
-				}
+				rml += '<levelshot class="mv-pic" src="' + map + '" />';
 				rml += '<div class="mv-name">' + map + '</div>';
 				rml += '<div class="mv-bar"><div class="mv-fill" id="mv-fill' + ( i + 1 ) + '"></div></div>';
 				rml += '<div class="mv-count" id="mv-count' + ( i + 1 ) + '">0 votes</div>';
@@ -130,7 +119,7 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 			body.getElementById( 'mv-maps' ).setInnerRML( rml );
 
 			String @cs = null;
-			dict.get( 'param7', @cs );
+			dict.get( 'param4', @cs );
 			mvCs = ( @cs != null && !cs.empty() ) ? cs.toInt() : -1;
 			mapVoteUpdate();
 			if( mvTimer == -1 && mvCs >= 0 ) {
