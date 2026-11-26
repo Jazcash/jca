@@ -128,6 +128,10 @@ void GT_ScoreEvent(Client@ client, const String& score_event, const String& args
         // target, attacker, inflictor
         caRound.playerKilled(G_GetEntity(arg1), attacker, G_GetEntity(arg2));
     } else if (score_event == "award") {
+        // args: the award message
+        if (caRound.state == CA_ROUNDSTATE_ROUND) {
+            statsLog.awarded(client, args);
+        }
     } else if (score_event == "enterGame") {
         showWelcome(client);
         statsLog.playerJoined(client);
@@ -257,6 +261,7 @@ void GT_ThinkRules() {
     spectatorVoteFilter.think(); // after teamManager, which may move spectators onto a team
     syncMapPool();
     vamp.think();
+    liveScoreboard.think(); // after everything that can move players this frame
 
     // print count of players alive and show class icon in the HUD
 

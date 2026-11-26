@@ -6,9 +6,14 @@
 //   match_start: map, server
 //   round:       num, map, winner (TEAM_ALPHA = 2, TEAM_BETA = 3, -1 draw), durationMs,
 //                winChance (alpha's predicted chance, -1 if unknown), rated, baseline,
+//                alphaName, betaName (team names as the scoreboard shows them, e.g. FORBIDDEN / ICY),
 //                players[]: id, name, team, alive, clutch, k, d, a, dg, dr,
 //                           mu0, sig0, mu1, sig1 (omitted for unrated players),
-//                           w {weapon: [shots, hits, damage, kills]}, kills {victim id: count}
+//                           w {weapon: [shots, hits, damage, kills]}, kills {victim id: count},
+//                           ks, ksw (only if they killed someone while alive: their fastest horizontal
+//                           speed in UPS at a kill this round, and that kill's weapon key, "" if none),
+//                           air (only if > 0: the engine's "Air Rocket!" awards, i.e. direct rocket kills
+//                           on an enemy at least 64 units off the ground)
 //   match_end:   map, completed, scoreAlpha, scoreBeta, rounds,
 //                players[]: id, name, team (everyone on alpha/beta at the end)
 //   join:        id, name, ip ("addr:port" as the engine reports it), clan, model, skin, color, hand
@@ -104,6 +109,9 @@ class RoundPlayerStats {
     array<int> weaponDamage(STATS_WEAPONS);
     array<int> weaponKills(STATS_WEAPONS);
     Dictionary victims; // victim steamId -> int64 kills
+    int fastestKill;       // UPS, 0 if no kill while alive
+    int fastestKillWeapon; // weapon index, -1 for non-weapon kills
+    int airRockets;
 
     bool rated;
     double mu0, sigma0, mu1, sigma1;
@@ -112,6 +120,8 @@ class RoundPlayerStats {
         this.kills = this.deaths = this.assists = this.assistsAtStart = 0;
         this.damageGiven = this.damageReceived = 0;
         this.dead = this.alive = this.finalized = this.rated = false;
+        this.fastestKill = this.airRockets = 0;
+        this.fastestKillWeapon = -1;
         this.mu0 = this.sigma0 = this.mu1 = this.sigma1 = 0;
         for (int w = 0; w < STATS_WEAPONS; w++) {
             this.shotsAtStart[w] = this.hitsAtStart[w] = this.damageAtStart[w] = 0;
@@ -197,6 +207,14 @@ class RoundPlayerStats {
             v += (v.empty() ? "" : ",") + jsonString(keys[i]) + ":" + int(n);
         }
         j += ",\"kills\":{" + v + "}";
+
+        if (this.fastestKill > 0) {
+            j += ",\"ks\":" + this.fastestKill
+                + ",\"ksw\":" + jsonString(this.fastestKillWeapon >= 0 ? statsWeaponKey(this.fastestKillWeapon) : "");
+        }
+        if (this.airRockets > 0) {
+            j += ",\"air\":" + this.airRockets;
+        }
 
         return j;
     }
@@ -401,6 +419,28 @@ class StatsLogger {
             killer.victims.get(victim.steamId, n);
             killer.victims.set(victim.steamId, n + 1);
         }
+
+        // how fast the killer was moving (horizontally, like the HUD speedometer); not for
+        // posthumous kills, where the killer is already a ghost
+        if (!attacker.isGhosting()) {
+            Vec3 vel = attacker.velocity;
+            int ups = int(sqrt(vel.x * vel.x + vel.y * vel.y));
+            if (ups > killer.fastestKill) {
+                killer.fastestKill = ups;
+                killer.fastestKillWeapon = w;
+            }
+        }
+    }
+
+    // the engine's "Air Rocket!" award (direct rocket kill on an airborne enemy, g_awards.cpp)
+    void awarded(Client@ client, const String &in award) {
+        if (@client == null || award.removeColorTokens() != "Air Rocket!") {
+            return;
+        }
+        RoundPlayerStats@ p = this.slot(client.getEnt());
+        if (@p != null) {
+            p.airRockets++;
+        }
     }
 
     // Session lines for smurf detection (jazcash.com links accounts that share an IP etc.).
@@ -493,6 +533,8 @@ class StatsLogger {
             + ",\"winChance\":" + jsonNumber(ratings.lastWinChance)
             + ",\"rated\":" + jsonBool(ratings.lastRated)
             + ",\"baseline\":" + jsonNumber(ratings.baseline)
+            + ",\"alphaName\":" + jsonString(G_GetTeam(TEAM_ALPHA).name)
+            + ",\"betaName\":" + jsonString(G_GetTeam(TEAM_BETA).name)
             + ",\"players\":[" + list + "]}");
 
         this.roundCancelled();

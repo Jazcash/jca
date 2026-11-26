@@ -1,0 +1,127 @@
+// Live scoreboard snapshot for jazcash.com/jca/live.
+//
+// Every LIVE_INTERVAL_MS the current scoreboard is written (overwritten, not appended) to LIVE_FILE as
+// one JSON object. The site reads it on demand and treats a snapshot older than a few intervals as
+// "server offline", so nothing needs clearing when the gametype unloads.
+//
+// Format (v = LIVE_VERSION):
+//   v, t (unix seconds), server, map, matchState ("warmup" | "countdown" | "playtime" | "postmatch"),
+//   roundState ("none" | "countdown" | "round" | "finished" | "post"), round (rounds started this match),
+//   roundTimeMs (time into the current round, 0 outside ROUND), vamp (g_jca_vamp percent),
+//   maxPerTeam (g_teams_maxplayers),
+//   teams[]: team (2 alpha, 3 beta), name, score, ping, players[]
+//   specs[]: name, id, ping, queue (position in the join queue from 1, 0 if not queued), bot
+//   players[]: name (with ^colour codes), id (steam id, "" for bots/no Steam), score, k, d, a, dg, dr,
+//              mvp, skill (in-game Skill column without colour codes, "-" if unrated), ping, alive,
+//              ready, bot
+
+const String LIVE_FILE = "stats/jca-live.json";
+const int LIVE_VERSION = 1;
+const uint LIVE_INTERVAL_MS = 2000;
+
+class LiveScoreboard {
+    uint lastWrite = 0;
+
+    void think() {
+        if (this.lastWrite != 0 && realTime - this.lastWrite < LIVE_INTERVAL_MS) {
+            return;
+        }
+        this.lastWrite = realTime;
+        if (realTime == 0) {
+            this.lastWrite = 1;
+        }
+        G_WriteFile(LIVE_FILE, this.snapshot());
+    }
+
+    String matchStateName() {
+        switch (match.getState()) {
+        case MATCH_STATE_WARMUP: return "warmup";
+        case MATCH_STATE_COUNTDOWN: return "countdown";
+        case MATCH_STATE_PLAYTIME: return "playtime";
+        }
+        return "postmatch";
+    }
+
+    String roundStateName() {
+        switch (caRound.state) {
+        case CA_ROUNDSTATE_PREROUND: return "countdown";
+        case CA_ROUNDSTATE_ROUND: return "round";
+        case CA_ROUNDSTATE_ROUNDFINISHED: return "finished";
+        case CA_ROUNDSTATE_POSTROUND: return "post";
+        }
+        return "none";
+    }
+
+    String playerJson(Entity@ ent) {
+        Client@ client = ent.client;
+        int dg = statsCarry.damageGiven(client);
+        int dr = statsCarry.damageTaken(client);
+        return "{\"name\":" + jsonString(client.name)
+            + ",\"id\":" + jsonString(client.isBot() ? "" : client.getUserInfoKey("steam_id"))
+            + ",\"score\":" + client.stats.score
+            + ",\"k\":" + statsCarry.frags(client)
+            + ",\"d\":" + statsCarry.deaths(client)
+            + ",\"a\":" + assists.get(ent.playerNum)
+            + ",\"dg\":" + dg
+            + ",\"dr\":" + dr
+            + ",\"mvp\":" + mvp.get(ent.playerNum)
+            + ",\"skill\":" + jsonString(ratings.scoreboardValue(client).removeColorTokens())
+            + ",\"ping\":" + client.ping
+            + ",\"alive\":" + jsonBool(!ent.isGhosting())
+            + ",\"ready\":" + jsonBool(client.isReady())
+            + ",\"bot\":" + jsonBool(client.isBot())
+            + "}";
+    }
+
+    String snapshot() {
+        Cvar hostname("sv_hostname", "", 0);
+        Cvar mapname("mapname", "", 0);
+        Cvar maxPerTeam("g_teams_maxplayers", "0", 0);
+
+        uint roundTime = 0;
+        if (caRound.state == CA_ROUNDSTATE_ROUND && levelTime > caRound.roundStateStartTime) {
+            roundTime = levelTime - caRound.roundStateStartTime;
+        }
+
+        String teams = "";
+        for (int t = TEAM_ALPHA; t <= TEAM_BETA; t++) {
+            Team@ team = @G_GetTeam(t);
+            String players = "";
+            for (int i = 0; @team.ent(i) != null; i++) {
+                players += (players.empty() ? "" : ",") + this.playerJson(team.ent(i));
+            }
+            teams += (teams.empty() ? "" : ",") + "{\"team\":" + t
+                + ",\"name\":" + jsonString(team.name)
+                + ",\"score\":" + team.stats.score
+                + ",\"ping\":" + team.ping
+                + ",\"players\":[" + players + "]}";
+        }
+
+        String specs = "";
+        Team@ spec = @G_GetTeam(TEAM_SPECTATOR);
+        for (int i = 0; @spec.ent(i) != null; i++) {
+            Client@ client = spec.ent(i).client;
+            specs += (specs.empty() ? "" : ",") + "{\"name\":" + jsonString(client.name)
+                + ",\"id\":" + jsonString(client.isBot() ? "" : client.getUserInfoKey("steam_id"))
+                + ",\"ping\":" + client.ping
+                + ",\"queue\":" + (teamManager.queuePosition(client) + 1)
+                + ",\"bot\":" + jsonBool(client.isBot())
+                + "}";
+        }
+
+        return "{\"v\":" + LIVE_VERSION
+            + ",\"t\":" + statsNow()
+            + ",\"server\":" + jsonString(hostname.string)
+            + ",\"map\":" + jsonString(mapname.string)
+            + ",\"matchState\":\"" + this.matchStateName() + "\""
+            + ",\"roundState\":\"" + this.roundStateName() + "\""
+            + ",\"round\":" + caRound.numRounds
+            + ",\"roundTimeMs\":" + roundTime
+            + ",\"vamp\":" + g_jca_vamp.integer
+            + ",\"maxPerTeam\":" + maxPerTeam.integer
+            + ",\"teams\":[" + teams + "]"
+            + ",\"specs\":[" + specs + "]}\n";
+    }
+}
+
+LiveScoreboard liveScoreboard;

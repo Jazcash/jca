@@ -4,9 +4,11 @@ JCA is a custom **gametype for Warfork**, a Quake-style arena FPS built on the q
 
 `README.md` is the player-facing description of the rules and the rating system. Read it first, and keep it in sync when you change gameplay behaviour.
 
+`CHANGELOG.md` is the player-facing changelog shown on jazcash.com/jca/changes (the site reads the file directly). When deploying a change players will notice, add a bullet under today's `## YYYY-MM-DD` heading (newest first).
+
 ## How it differs from stock CA
 
-- No armor. Players spawn with health only (`ent.health` in `GT_PlayerRespawn`, [gt-callins.as](../gametypes/jca/gt-callins.as)). The current value is 300 (about 100hp + 150ra).
+- No armor. Players spawn with health only (`ent.health` in `GT_PlayerRespawn`, [gt-callins.as](../gametypes/jca/gt-callins.as)). The current value is 300, deliberately above stock CA: its 100hp + 150ra is worth exactly 250, because Warfork armor protection and degradation are both 0.66 (`G_CheckArmor` in the engine), so each armor point stops one damage.
 - Assists: any damage to an enemy who later dies in the same round counts, unless you got the kill ([assists.as](../gametypes/jca/assists.as)).
 - Custom scoreboard columns: score, kills, deaths, assists, damage ratio (red below 1, green at 1 or above), MVPs (most damage in a round on each team, [mvp.as](../gametypes/jca/mvp.as)), skill rating and ping (`GT_ScoreboardMessage`). The column layout is declared in `GT_InitGametype`.
 - Scoreboard stats survive team changes and rebalance/shuffle. The engine zeroes a client's stats on every team change (and rebalance zeroes everyone it doesn't move), and the script can't write frags/deaths/damage back (only `setScore`). [stats-carry.as](../gametypes/jca/stats-carry.as) notices the drop and keeps a carried-over total that the scoreboard (and score = damage given) adds on top. Assists/MVPs just aren't reset; only the per-round data is (`clearRound`/`newRound`). Engine per-weapon accuracy counters are still wiped.
@@ -47,6 +49,8 @@ gametypes/
     welcome.as      showWelcome: one-line welcome shown to each player on "enterGame" (every map load)
     vamp.as         VampMode: callvote vamp lifesteal, unrated while on
     map-pool.as     syncMapPool: keeps g_map_pool (callvote map / servermaplist) equal to g_maplist
+    live.as         LiveScoreboard: overwrites stats/jca-live.json every 2s with the current scoreboard
+                    (jazcash.com/jca/live reads it, see server/utils/jca/live.ts there)
   generic/, shared/, legacy/
                   Stock Warfork scripts, copied here for reference and IDE type resolution.
                   The live server loads its own copies from the game's pk3s, so editing these

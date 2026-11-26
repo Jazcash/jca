@@ -15,6 +15,7 @@ const int CA_ROUNDSTATE_POSTROUND = 4;
 const float TELEFRAG_RAW_DAMAGE = 100000.0f;
 const float TELEFRAG_STAT_DAMAGE = 300.0f;
 
-const float SPAWN_HEALTH = 300.0f; // no armor, just health (~equivalent to 100hp + 150ra)
+const float SPAWN_HEALTH = 300.0f; // no armor, just health. Stock CA's 100hp + 150ra is worth 250 (each armor point
+                                    // stops one damage: ARMOR_PROTECTION = ARMOR_DEGRADATION = 0.66), so this is ~20% tankier, on purpose
 
 cCARound caRound;

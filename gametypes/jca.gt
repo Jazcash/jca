@@ -22,5 +22,6 @@ jca/teams.as;
 jca/welcome.as;
 jca/vamp.as;
 jca/map-pool.as;
+jca/live.as;
 
 legacy/quake1.as;

@@ -1,0 +1,40 @@
+# JCA changes
+
+<!--
+Player-facing changelog, shown on jazcash.com/jca/changes (the site reads this file).
+One "## YYYY-MM-DD" heading per day, newest first, with "- " bullet points under it.
+Add an entry when deploying a change players will notice; leave out internal changes.
+-->
+
+## 2026-11-26
+
+- Only rounds with at least 2 players on each team change ratings.
+- New vote: `callvote vamp <0-100>` turns on lifesteal. You heal by that percentage of the damage you deal to enemies, up to 500 HP. Ammo is infinite while vamp is on, and vamp rounds aren't rated.
+
+## 2026-11-25
+
+- During the countdown, enemies close to each other now block each other. Teammates still pass through each other.
+
+## 2026-11-24
+
+- Joining mid-round now follows a teammate instead of a free camera.
+- Teams are automatically rebalanced at each new game, and at the start of a round when the predicted win chances are too far apart.
+- Spectators only count towards a vote passing if they actually vote.
+- `callvote map` only offers maps that are in the rotation.
+- MVP damage and rebalance win chances are shown in yellow.
+
+## 2026-11-23
+
+- Skill ratings: every round updates each player's rating, shown in the scoreboard's Skill column. Player stats and the leaderboard are on jazcash.com/jca.
+- Everyone spawns with 300 health and no armour. Regular CA's 100 health and 150 armour works out to 250, so players are a bit tougher than in regular CA.
+- MVPs: the player who dealt the most damage on each team in a round gets an MVP, counted on the scoreboard.
+- Assists and K/D/A are tracked on the scoreboard, and your stats are kept when you change team or the teams are rebalanced or shuffled.
+- Players are ghosts during the round countdown, so nobody gets stuck in anyone at spawn.
+- Teams are capped at 8 players. Anyone else waits in a queue and joins as soon as a slot opens, onto the team that keeps the game fairest.
+- With automatic teams on, you can still switch team if it makes the game fairer.
+- The predicted win chance for each team is shown at the start of every round.
+- Handicap isn't allowed: players with one set are moved to spectator.
+
+## 2025-01-01
+
+- The scoreboard's DG/DR (damage given per damage received) is coloured: red below 1, green at 1 or above.
