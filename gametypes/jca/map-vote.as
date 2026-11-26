@@ -23,6 +23,7 @@
 
 Cvar g_jca_mapvote("g_jca_mapvote", "1", 0);               // 0 turns the vote off
 Cvar g_jca_mapvote_time("g_jca_mapvote_time", "15", 0);    // seconds the vote stays open
+Cvar g_jca_mapvote_delay("g_jca_mapvote_delay", "5", 0);   // seconds of final scoreboard before the vote page
 Cvar g_jca_mapvote_page("g_jca_mapvote_page", "1", 0); // 0 uses the stock menu with plain names
 
 const uint MAPVOTE_CHOICES = 3;
@@ -35,6 +36,7 @@ class MapVote {
     bool open = false;
     bool done = false; // result announced, waiting to load
     bool gameFinished = false; // set by GT_ThinkRules only around the launchState that ends a game
+    bool shown = false; // the page has been sent (open stays true from the end of the game)
     uint openedAt = 0;
     uint doneAt = 0;
     String winner;
@@ -106,7 +108,14 @@ class MapVote {
             this.votes[i] = -1;
         }
         this.open = true;
-        this.openedAt = levelTime;
+        this.shown = false;
+        this.openedAt = levelTime; // think() shows the page after g_jca_mapvote_delay
+    }
+
+    // the page and the chat line, once the final scoreboard has had its g_jca_mapvote_delay
+    void show() {
+        this.shown = true;
+        this.openedAt = levelTime; // g_jca_mapvote_time counts from here
 
         String list = "";
         for (uint i = 0; i < this.choices.length(); i++) {
@@ -165,7 +174,9 @@ class MapVote {
             return;
         }
         if (arg.empty()) {
-            this.showMenu(client); // reopen the menu
+            if (this.shown) {
+                this.showMenu(client); // reopen the menu
+            }
             return;
         }
         int n = arg.toInt();
@@ -192,6 +203,12 @@ class MapVote {
             return;
         }
         if (!this.open) {
+            return;
+        }
+        if (!this.shown) {
+            if (levelTime - this.openedAt >= uint(g_jca_mapvote_delay.integer) * 1000) {
+                this.show();
+            }
             return;
         }
 
