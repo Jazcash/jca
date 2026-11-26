@@ -1,5 +1,6 @@
 // Vamp (lifesteal): `callvote vamp <0-100>` heals attackers by that percentage of the
-// damage they deal to enemies, capped at spawn health. 0 turns it off.
+// damage they deal to enemies, up to VAMP_MAX_HEALTH (spawn health stays SPAWN_HEALTH).
+// 0 turns it off.
 //
 // Rounds that start with vamp on aren't rated (RatingSystem.roundStarted), and chat says so
 // at the start of each such round. The value is a plain cvar, so it survives map changes
@@ -12,6 +13,7 @@
 Cvar g_jca_vamp = Cvar("g_jca_vamp", "0", 0);
 
 const int VAMP_MAX = 100;
+const float VAMP_MAX_HEALTH = 500.0f; // players still spawn with SPAWN_HEALTH
 
 class VampMode {
     int percent() {
@@ -77,7 +79,7 @@ class VampMode {
 
         float dealt = damage < target.health ? damage : target.health; // no overkill
         float health = attacker.health + dealt * this.percent() / 100.0f;
-        attacker.health = health > SPAWN_HEALTH ? SPAWN_HEALTH : health;
+        attacker.health = health > VAMP_MAX_HEALTH ? VAMP_MAX_HEALTH : health;
     }
 
     // every frame, so a passed or reset vote applies straight away

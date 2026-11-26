@@ -410,7 +410,7 @@ void GT_InitGametype() {
     ratings.load();
 
     G_RegisterCallvote("vamp", "<0-100>", "integer",
-        "Lifesteal: heal this % of the damage you deal to enemies, up to spawn health (0 = off). Rounds with vamp on aren't rated");
+        "Lifesteal: heal this % of the damage you deal to enemies, up to 500 HP (0 = off). Rounds with vamp on aren't rated");
 
     gametype.spawnableItemsMask = 0;
     gametype.respawnableItemsMask = 0;
