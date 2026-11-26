@@ -6,6 +6,39 @@ JCA is a custom **gametype for Warfork**, a Quake-style arena FPS built on the q
 
 `CHANGELOG.md` is the player-facing changelog shown on jazcash.com/jca/changes (the site reads the file directly). When deploying a change players will notice, add a bullet under today's `## YYYY-MM-DD` heading (newest first).
 
+## Rules (from Jazcash, the owner: follow them in every session)
+
+All work on the Warfork server, the JCA gametype and the JCA side of jazcash.com is done by AI agents. Jazcash doesn't edit, commit or deploy by hand, so these docs are the only memory between sessions.
+
+1. **Commit every change as you go**, in whichever repo it's in (`~/warfork/jca`, `~/jazcash.com`): one commit per logical step, with a message saying what and why. Git is the change history and the rollback mechanism (`scripts/deploy.sh <older-commit>`, `git revert`), so nothing should sit uncommitted at the end of a turn. Commit locally; don't push unless asked. Before committing, check `git status` for changes that aren't yours (another session may be mid-task in the same checkout): commit only your own files and leave theirs alone.
+2. **Never restart the live server while other people are playing**, unless Jazcash explicitly says that's OK for this restart. Check with `scripts/rcon.py who` immediately before: it lists connected humans and exits 0 only when the server is empty or the only human is Jazcash (steam_id `76561197998402796`). In that case restarting is fine without asking. The same goes for anything else that kicks or interrupts players: forcing a map change over rcon, killing the process, `systemctl stop`.
+3. **Always keep the `.claude` docs updated** in the same commit as the change: this file for the gametype, [docs/server.md](docs/server.md) for server operations, `~/jazcash.com/.claude/CLAUDE.md` for the website. Write what a future agent needs to work without re-deriving it: where things are, why they're that way, what went wrong before. Fix anything you find out of date.
+4. **Update the player-facing changelog and About page** whenever a change to the gametype, the website or the server is something players will notice: a bullet in `CHANGELOG.md` here (shown at jazcash.com/jca/changes) and the lists in `~/jazcash.com/pages/jca/about.vue` (shown at jazcash.com/jca/about, a site deploy is needed for it). Keep `README.md` in step with About too.
+
+The usual flow for a gametype change: edit, `scripts/compile-check.sh` ([docs/server.md](docs/server.md#compile-check)), update README/CHANGELOG/About/docs, commit, then deploy with `scripts/deploy.sh` (ask first; see Deployment below). For the site: edit, lint, commit, `npm run deploy` (see `~/jazcash.com/.claude/CLAUDE.md`).
+
+## The whole system at a glance
+
+One small VPS (1.9GB RAM) runs everything:
+
+```
+ Warfork dedicated server (systemd: warfork.service, UDP 44400, HTTP downloads 44444)
+   loads ~/warfork/server/basewf/progs/gametypes/jca*  <- scripts/deploy.sh from this repo
+   writes  ~/.local/share/warfork-2.1/basewf/
+             ratings/jca.txt           player ratings (the gametype reads and writes it)
+             stats/jca-events.jsonl    append-only match/round/join log  --->  jazcash.com ingests
+             stats/jca-live.json       scoreboard every 2s               --->  jazcash.com/jca/live
+   reads     stats/jca-announce.txt    Hall of Fame medals to print      <---  jazcash.com writes
+             stats/jca-countries.txt   scoreboard flags                  <---  jazcash.com writes
+
+ jazcash.com (Nuxt 3 under pm2, repo ~/jazcash.com, SQLite at ~/jca-data/jca.db)
+   /jca/* pages: leaderboard, live, rounds, players, Hall of Fame, changes (reads this repo's CHANGELOG.md), about
+```
+
+- Server operations (paths, configs, rcon, restarts, logs, compile-check, memory): [docs/server.md](docs/server.md).
+- Website: `~/jazcash.com/.claude/CLAUDE.md`.
+- Engine source: `~/warfork/engine-src` (see Useful links at the bottom).
+
 ## How it differs from stock CA
 
 - No armor. Players spawn with health only (`ent.health` in `GT_PlayerRespawn`, [gt-callins.as](../gametypes/jca/gt-callins.as)). The current value is 300, deliberately above stock CA: its 100hp + 150ra is worth exactly 250, because Warfork armor protection and degradation are both 0.66 (`G_CheckArmor` in the engine), so each armor point stops one damage.
@@ -66,6 +99,14 @@ assets/           Paks the server needs, deployed to ~/warfork/server/basewf by 
                   The live server loads its own copies from the game's pk3s, so editing these
                   here does NOT change server behaviour.
   as.predefined   Type stubs for the engine's script API (for the angel-lsp VS Code extension only, never loaded by the game)
+scripts/
+  deploy.sh         Deploy a commit to the live server (see Deployment)
+  compile-check.sh  Compile the gametype on a throwaway server (port 44490)
+  rcon.py           rcon to the live server; `rcon.py who` says whether a restart is OK
+  build-flags.sh    Builds assets/jca_flags_v*.pk3
+.claude/
+  CLAUDE.md         This file: rules, system overview, gametype internals
+  docs/server.md    Server operations: paths, service, configs, rcon, deploys, data files
 ```
 
 `as.predefined` is also the best quick reference for which engine API calls exist. The script API is limited: for example there is `pow()` but no `exp()`, and `String`/`Dictionary`/`array<T>`/`Cvar` are engine types. Its header links to the upstream sources: github.com/TeamForbiddenLLC/warfork-qfusion and the warforkwiki "Gametype Scripting" page.
@@ -79,23 +120,17 @@ assets/           Paks the server needs, deployed to ~/warfork/server/basewf by 
 - Never put a `"` in a `G_ConfigString` value. The server sends configstrings quoted, so an extra quote breaks every client's parsing ("configstring > MAX_CONFIGSTRINGS") and nobody can connect. For an empty-looking scoreboard title use a bare colour code like `^7`.
 - Players are identified for ratings by `client.getUserInfoKey("steam_id")`. Bots and players without a Steam ID aren't rated.
 - `/test.as` is gitignored (scratch file).
-- Without a server there's no compiler to check against. Script compile errors only show up in the server console/log when the gametype loads, so be careful with syntax and API signatures (check `as.predefined`).
+- Compile errors only show up when the gametype loads, so run `scripts/compile-check.sh` (a throwaway server, ~20s) before every deploy, and check API signatures in `as.predefined`.
 
 ## Deployment (this machine)
 
-The repo lives at `~/warfork/jca`. The dedicated server is at `~/warfork/server` and runs as the systemd unit `warfork.service`. Its `ExecStartPre` runs a steamcmd update on every start.
+Full details, paths and history: [docs/server.md](docs/server.md). The essentials:
 
-- Deployed gametype: `~/warfork/server/basewf/progs/gametypes/{jca.gt,jca.gtd,jca/}`. Only these are copied, not `generic/`/`shared/`/`legacy/`. To compile-check without touching the live server, run a throwaway copy with its own HOME (copy the gametype into `$HOME/.local/share/warfork-2.1/jcatest/progs/gametypes/`) and `+set fs_game jcatest +set sv_port 44490 +set sv_port6 44490 +set sv_http 0 +set sv_public 0 +set masterservers "" +set masterservers_steam "" +set sv_useSteamAuth 0 +map wfca1` under `timeout`; the live server owns 44400 and 44444, and it needs to run outside the sandbox.
-- **Deploy with `scripts/deploy.sh [<commit>]`** (default HEAD; `--dry-run` previews). It also copies `assets/*.pk3` into `~/warfork/server/basewf` (never deleting any). A pak the server hasn't seen before is only loaded after `maplist rebuild` over rcon (`FS_Rescan`), or a restart; the script says when. It deploys the commit's files, never the working tree, so commit first. Don't hand-copy files or make backup folders: git is the backup, and rolling back is `scripts/deploy.sh <older-commit>`. The `deployed` git tag marks what's live, with a history in `~/warfork/jca-deploys.log`. If the live copy differs from the tag (someone edited the server directly) the script stops; commit those changes into the repo before rerunning with `--force`.
-- No restart is needed to deploy: the server recompiles the gametype on every map load (`SpawnServer` in the log), so a deploy takes effect at the next map change and the current game isn't disturbed. Only restart (`sudo systemctl restart warfork`) for things like `sv_pps`/`sv_maxclients` or engine updates.
-- Gametype config: `~/.local/share/warfork-2.1/basewf/configs/server/gametypes/jca.cfg` (write directory, runs each time the gametype loads). Sets `g_inactivity_maxtime 30`, `g_antilag_maxtimedelta 250`, `g_vote_cooldowntime 30` (engine default 5; the `g_callvote_*` names don't exist), `g_teams_maxplayers 8`, `g_jca_autoteam` and `g_jca_maxping` (`g_jca_autobalance` isn't in it, so its default applies). `sv_maxclients` (256, the engine maximum) is in server.cfg and only changes on a restart.
-- Memory: the VPS has 1.9GB RAM and also builds jazcash.com (`npm run deploy` there, memory-capped). A drop-in `/etc/systemd/system/warfork.service.d/memory.conf` gives the server `MemoryLow=350M` and `OOMScoreAdjust=-900` (with `MemoryLow=350M` on `system.slice` via `systemctl set-property`, needed for the protection to apply), so other processes get swapped or OOM-killed first. Idle Claude Code sessions use 75-270MB each; archive them before heavy work.
-- Snapshot rate: `sv_pps` can only be set on the command line, i.e. in the systemd unit's ExecStart (`+set sv_pps ...`). It's currently unset, so the engine default of 20 applies (40 was tried and reverted while checking whether it hurt players' connections).
-- Server config: `~/warfork/server/basewf/server.cfg` (sets `g_gametype "jca"`, Steam auth, votes: gametype, `numbots` and `maxteamplayers` votes are off (a `numbots 99` + `maxteamplayers 50` + `rebalance` spam hung the engine in `SNAP_WriteFrameSnapToClient`) and `g_votable_gametypes` is just `jca`; map votes are on but limited by `g_enforce_map_pool 1` to `g_map_pool`. The map list is configured once, as `g_maplist` (with `g_maprotation`) in server.cfg; jca.cfg doesn't touch either, and the gametype copies `g_maplist` into `g_map_pool` at load and whenever it changes ([map-pool.as](../gametypes/jca/map-pool.as)), so don't set `g_map_pool` anywhere). `servermaplist` hides any pool map without a title, and some BSPs have none, so titles for those come from `maps/<name>.txt` in the write directory (`~/.local/share/warfork-2.1/basewf/maps/`, first token of the file); add one when adding such a map and run `maplist rebuild` over rcon. Most cvars can be changed live without a restart by sending rcon over UDP to 127.0.0.1:44400 (password is `rcon_password` in server.cfg; never print it). Timestamped `.bak` copies sit next to it.
-- Server log: `~/.local/share/warfork-2.1/basewf/wfconsole.log`.
-- Stats event log: `~/.local/share/warfork-2.1/basewf/stats/jca-events.jsonl`, append-only. jazcash.com tails it into SQLite (`~/jca-data/jca.db`). If you change the line format, bump `STATS_VERSION` and update the ingester. Live player data: never truncate or rewrite it.
-- Ratings data: `~/.local/share/warfork-2.1/basewf/ratings/jca.txt` (write directory). Format, one player per line: `<steam_id> <mu> <sigma> <rounds> <name>`. This is live player data, so don't delete or overwrite it without asking.
-- Restarting the service, or forcing a map change over rcon to apply a deploy sooner, disconnects or interrupts players on a live public server. Confirm with the user before doing either. A plain deploy is safe but still changes the live server, so check with the user before running it too.
+- Deploy with `scripts/deploy.sh [<commit>]` (default HEAD; `--dry-run` previews). It deploys the commit's files, never the working tree, so commit first. Rolling back is `scripts/deploy.sh <older-commit>`; the `deployed` tag marks what's live. A plain deploy doesn't interrupt anyone (it takes effect at the next map load) but still changes the live server, so ask Jazcash before running it.
+- Restarting (`sudo systemctl restart warfork`) or forcing a map change disconnects or interrupts players: only when `scripts/rcon.py who` says it's OK (empty, or only Jazcash), or Jazcash has explicitly said so.
+- Compile-check with `scripts/compile-check.sh` before deploying, and check `wfconsole.log` after the next map load.
+- `scripts/rcon.py <command>` for live cvar changes; it reads the rcon password itself (never print it).
+- Live player data: `stats/jca-events.jsonl` (append-only, never rewrite; bump `STATS_VERSION` and update the ingester if the format changes) and `ratings/jca.txt` (`<steam_id> <mu> <sigma> <rounds> <name>`; don't delete or overwrite without asking).
 
 # Useful links
 

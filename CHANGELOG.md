@@ -3,7 +3,8 @@
 <!--
 Player-facing changelog, shown on jazcash.com/jca/changes (the site reads this file).
 One "## YYYY-MM-DD" heading per day, newest first, with "- " bullet points under it.
-Add an entry when deploying a change players will notice; leave out internal changes.
+Add an entry when deploying a change players will notice, whether it's in the gametype, the
+website (jazcash.com/jca) or the server setup; leave out internal changes.
 -->
 
 ## 2026-11-26
