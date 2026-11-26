@@ -87,8 +87,6 @@ A joinable test server for Jazcash (done for the map vote, 2026-11-26): its own 
 
 ## Deploying config
 
-**Status (2026-11-26):** the repo copies match the live files, except that the live server.cfg still sets `rcon_password`/`password` inline (server-secrets.cfg already exists on the server and works with `exec`). The first config deploy, `scripts/deploy-config.sh --force` (no `deployed-config` tag yet), swaps those lines for the `exec` and creates the tag; it needs no restart since the result is the same. Until it has run, use `--force`. Remove this note once done.
-
 `server/` mirrors where each file lives: `server/install/...` → `~/warfork/server/...`, `server/home/...` → `~/.local/share/warfork-2.1/...`, `server/systemd/...` → `/etc/systemd/system/...` (via sudo). Files ending `.example` aren't deployed. To add a new config file (another map title, a new drop-in), put it at the matching path under `server/`.
 
 `scripts/deploy-config.sh [--dry-run] [--force] [<commit>]` (default HEAD) works like deploy.sh: it deploys the commit's files (never the working tree), moves the `deployed-config` tag, logs to `~/warfork/jca-deploys.log`, and stops if the live files differ from the tag (someone edited the server directly: copy those edits into `server/`, commit, rerun with `--force`). A file deleted from `server/` since the last config deploy is deleted on the server. Rolling back is `scripts/deploy-config.sh <older-commit>`. `--dry-run` shows each change as a diff (secret values blanked). Ask Jazcash before a real deploy, as with the gametype.
