@@ -11,6 +11,9 @@
 //                           w {weapon: [shots, hits, damage, kills]}, kills {victim id: count}
 //   match_end:   map, completed, scoreAlpha, scoreBeta, rounds,
 //                players[]: id, name, team (everyone on alpha/beta at the end)
+//   join:        id, name, ip ("addr:port" as the engine reports it), clan, model, skin, color, hand
+//                (on every enterGame, i.e. each map load too; used for smurf detection)
+//   leave:       id (on disconnect)
 
 const String STATS_FILE = "stats/jca-events.jsonl";
 const int STATS_VERSION = 1;
@@ -398,6 +401,32 @@ class StatsLogger {
             killer.victims.get(victim.steamId, n);
             killer.victims.set(victim.steamId, n + 1);
         }
+    }
+
+    // Session lines for smurf detection (jazcash.com links accounts that share an IP etc.).
+    void playerJoined(Client@ client) {
+        String id = this.steamIdOf(client);
+        if (id.empty()) {
+            return;
+        }
+        this.write(this.header("join")
+            + ",\"id\":" + jsonString(id)
+            + ",\"name\":" + jsonString(client.name.removeColorTokens())
+            + ",\"ip\":" + jsonString(client.getUserInfoKey("ip"))
+            + ",\"clan\":" + jsonString(client.getUserInfoKey("clan"))
+            + ",\"model\":" + jsonString(client.getUserInfoKey("model"))
+            + ",\"skin\":" + jsonString(client.getUserInfoKey("skin"))
+            + ",\"color\":" + jsonString(client.getUserInfoKey("color"))
+            + ",\"hand\":" + jsonString(client.getUserInfoKey("hand"))
+            + "}");
+    }
+
+    void playerDisconnected(Client@ client) {
+        String id = this.steamIdOf(client);
+        if (id.empty()) {
+            return;
+        }
+        this.write(this.header("leave") + ",\"id\":" + jsonString(id) + "}");
     }
 
     // Keep what a leaving player did this round; their engine stats are about to go.

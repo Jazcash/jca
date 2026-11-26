@@ -130,9 +130,11 @@ void GT_ScoreEvent(Client@ client, const String& score_event, const String& args
     } else if (score_event == "award") {
     } else if (score_event == "enterGame") {
         showWelcome(client);
+        statsLog.playerJoined(client);
     } else if (score_event == "connect" || score_event == "disconnect") {
         if (score_event == "disconnect") {
             statsLog.playerLeft(client); // before assists.reset, it reads their assists
+            statsLog.playerDisconnected(client);
         }
         if (@client != null) {
             teamManager.clientChanged(client);
