@@ -181,6 +181,7 @@ void GT_PlayerRespawn(Entity@ ent, int old_team, int new_team) {
 
     if (old_team == TEAM_SPECTATOR && new_team != old_team && @ent.client != null) {
         spectatorVoteFilter.restore(ent.client); // before the engine can see them as idle
+        teamManager.resetNewcomer(ent.client);
     }
 
     pingLimit.playerRespawned(ent, old_team, new_team);
@@ -400,7 +401,7 @@ void GT_InitGametype() {
             + "set g_antilag_maxtimedelta \"250\" // max ms of lag compensation rewind (default 200)\n"
             + "\n// gametype settings\n"
             + "set g_jca_autoteam \"" + g_jca_autoteam.integer + "\" // 1 = teams picked by skill, no team choice\n"
-            + "set g_jca_autobalance \"" + g_jca_autobalance.integer + "\" // rebalance at round start if win chances are more than this many points apart, and at every new game (0 = off)\n"
+            + "set g_jca_autobalance \"" + g_jca_autobalance.integer + "\" // at round start, move recent joiners if win chances are more than this many points apart; full balance at every new game (0 = off)\n"
             + "set g_jca_maxping \"" + g_jca_maxping.integer + "\" // players above this ping can only spectate (0 = off)\n"
             + "set g_ca_timelimit1v1 \""+g_ca_timelimit1v1.integer+"\"\n"
             + "\n// classes settings\n"

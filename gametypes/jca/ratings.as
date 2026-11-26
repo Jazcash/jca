@@ -45,10 +45,19 @@ const int RATING_MIN_TEAM_SIZE = 2;
 
 const double RATING_E = 2.718281828459045; // the script API has pow() but no exp()
 
-// Automatic rebalance at the start of a round's countdown when the predicted win chances
+// Automatic balancing when the predicted win chances at the start of a round's countdown
 // are more than this many percentage points apart (30 = worse than 65% - 35%). 0 = off.
-// Teams are also always balanced when a new game starts (unless this is 0).
+// Teams are fully balanced when a new game starts (unless this is 0), and by callvote
+// rebalance. Mid-game, so teams stay the same for the whole game, the automatic balance
+// only moves newcomers: players who joined from spectator less than
+// AUTOBALANCE_NEWCOMER_ROUNDS rounds ago (see TeamManager). If moving them can't help,
+// the teams stay as they are and chat suggests callvote rebalance.
 Cvar g_jca_autobalance = Cvar("g_jca_autobalance", "30", 0);
+
+const int AUTOBALANCE_NEWCOMER_ROUNDS = 3;
+const double AUTOBALANCE_TIE_POINTS = 4.0;      // splits this close count as equally fair: fewer moves wins
+const double AUTOBALANCE_MIN_GAIN_POINTS = 5.0; // don't move anyone for less improvement than this
+const uint AUTOBALANCE_MAX_MOVABLE = 10;        // search limit (2^10 splits)
 
 class PlayerRating {
     String steamId;
@@ -218,6 +227,15 @@ class RatingSystem {
             bestMask = currentMask;
         }
 
+        teamManager.settleAll(); // everyone was just placed on purpose, so later auto-balances leave them be
+        return this.applySplit(clients, mus, bestMask, beforeRespawn, reason);
+    }
+
+    // Moves clients[i] to alpha if bit i of mask is set, else to beta, and prints the
+    // resulting win chance (unless reason is set and nobody moved). Returns how many moved.
+    int applySplit(array<Client@>@ clients, array<double>@ mus, uint mask, bool beforeRespawn, const String &in reason) {
+        uint n = clients.length();
+        uint bestMask = mask;
         int moved = 0;
         double muAlpha = 0, muBeta = 0, sigmaSqAlpha = 0, sigmaSqBeta = 0;
         for (uint i = 0; i < n; i++) {
@@ -550,9 +568,97 @@ class RatingSystem {
         return this.winChance(mu[TEAM_ALPHA], sigmaSq[TEAM_ALPHA], mu[TEAM_BETA], sigmaSq[TEAM_BETA]);
     }
 
+    // Automatic mid-game balancing: like balanceTeams, but only newcomers (see
+    // TeamManager.isNewcomer) may change team, so the teams people settled into stay
+    // together for the whole game. Picks the fairest split reachable that way, preferring
+    // fewer moves when the win chances are within AUTOBALANCE_TIE_POINTS, and only moves
+    // anyone if that's at least AUTOBALANCE_MIN_GAIN_POINTS fairer than now.
+    int balanceNewcomers(const String &in reason) {
+        array<Client@> clients;
+        array<double> mus;
+        array<double> sigmaSqs;
+        array<uint> movable; // indices into clients
+        uint currentMask = 0;
+        for (int t = TEAM_ALPHA; t <= TEAM_BETA; t++) {
+            Team@ team = @G_GetTeam(t);
+            for (int j = 0; @team.ent(j) != null; j++) {
+                Client@ client = @team.ent(j).client;
+                if (@client == null) {
+                    continue;
+                }
+                uint i = clients.length();
+                if (t == TEAM_ALPHA) {
+                    currentMask |= uint(1) << i;
+                }
+                if (teamManager.isNewcomer(client) && movable.length() < AUTOBALANCE_MAX_MOVABLE) {
+                    movable.insertLast(i);
+                }
+                clients.insertLast(client);
+                mus.insertLast(this.muOf(client));
+                sigmaSqs.insertLast(this.sigmaSqOf(client));
+            }
+        }
+
+        uint n = clients.length();
+        uint k = movable.length();
+        if (n < 2 || n > 32 || k == 0) {
+            return 0;
+        }
+
+        double currentGap = -1;
+        double bestGap = -1;
+        int bestMoves = 0;
+        uint bestMask = currentMask;
+        for (uint flip = 0; flip < (uint(1) << k); flip++) {
+            uint mask = currentMask;
+            int moves = 0;
+            for (uint b = 0; b < k; b++) {
+                if ((flip & (uint(1) << b)) != 0) {
+                    mask ^= uint(1) << movable[b];
+                    moves++;
+                }
+            }
+
+            uint countAlpha = 0;
+            double muA = 0, muB = 0, sA = 0, sB = 0;
+            for (uint i = 0; i < n; i++) {
+                if ((mask & (uint(1) << i)) != 0) {
+                    countAlpha++;
+                    muA += mus[i];
+                    sA += sigmaSqs[i];
+                } else {
+                    muB += mus[i];
+                    sB += sigmaSqs[i];
+                }
+            }
+            if (countAlpha == 0 || countAlpha == n || abs(int(countAlpha) - int(n - countAlpha)) > 1) {
+                continue; // sizes must stay within one
+            }
+
+            double gap = abs(this.winChance(muA, sA, muB, sB) - 0.5) * 200.0; // percentage points
+            if (flip == 0) {
+                currentGap = gap;
+            }
+            if (bestGap < 0 || gap < bestGap - AUTOBALANCE_TIE_POINTS
+                || (gap < bestGap + AUTOBALANCE_TIE_POINTS && moves < bestMoves)) {
+                bestGap = gap;
+                bestMoves = moves;
+                bestMask = mask;
+            }
+        }
+
+        if (bestMask == currentMask || bestGap < 0
+            || (currentGap >= 0 && bestGap > currentGap - AUTOBALANCE_MIN_GAIN_POINTS)) {
+            return 0;
+        }
+
+        return this.applySplit(clients, mus, bestMask, true, reason);
+    }
+
     // Called at the start of each round's countdown, before everyone is respawned:
-    // rebalances if the predicted win chances are more than g_jca_autobalance points
-    // apart, otherwise prints the predicted win chance of the stronger team.
+    // if the predicted win chances are more than g_jca_autobalance points apart, moves
+    // newcomers to even them out (balanceNewcomers), otherwise prints the predicted win
+    // chance of the stronger team.
     void roundCountdown() {
         double pAlpha = this.currentWinChance();
         if (pAlpha < 0) {
@@ -565,9 +671,13 @@ class RatingSystem {
         if (threshold > 0 && percent - (100 - percent) > threshold) {
             String reason = "Teams are uneven (" + G_GetTeam(favoured).name + S_COLOR_WHITE + " "
                 + S_COLOR_YELLOW + percent + "%" + S_COLOR_WHITE + " favoured). ";
-            if (this.balanceTeams(true, reason) > 0) {
+            if (this.balanceNewcomers(reason) > 0) {
                 return;
             }
+            G_PrintMsg(null, G_GetTeam(favoured).name + S_COLOR_WHITE + " is " + S_COLOR_YELLOW + percent + "%"
+                + S_COLOR_WHITE + " favoured. Type " + S_COLOR_YELLOW + "callvote rebalance" + S_COLOR_WHITE
+                + " to rebalance the teams.\n");
+            return;
         }
 
         if (percent <= 50) {

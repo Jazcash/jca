@@ -186,6 +186,7 @@ class cCARound {
             spawnGhosting.roundStarted();
 
             ratings.roundStarted();
+            teamManager.roundStarted();
             statsLog.roundStarted();
             vamp.roundStarted();
         }

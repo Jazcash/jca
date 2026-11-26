@@ -16,6 +16,11 @@
 //   the teams fairer (switchHelps). Between rounds the
 //   bigger team gives a player to the smaller one if they differ by 2 or more. 0 lets
 //   players pick a team (still subject to the cap and g_teams_allow_uneven).
+// - Newcomers: roundsPlayed counts the rounds each player has started on a team since
+//   they last joined from spectator (team switches don't reset it). Mid-game automatic
+//   balancing (ratings.balanceNewcomers, evenTeams) only moves players with fewer than
+//   AUTOBALANCE_NEWCOMER_ROUNDS, so established teams stay together until a new game or
+//   callvote rebalance (both of which mark everyone as settled).
 
 Cvar g_jca_autoteam = Cvar("g_jca_autoteam", "1", 0);
 Cvar g_teams_maxplayers = Cvar("g_teams_maxplayers", "0", 0);     // engine cvar, set in jca.cfg
@@ -23,6 +28,49 @@ Cvar g_teams_allow_uneven = Cvar("g_teams_allow_uneven", "1", 0); // engine cvar
 
 class TeamManager {
     array<int> queue; // playerNums, front is next in
+    array<int> roundsPlayed; // by playerNum
+
+    TeamManager() {
+        // fixed size: maxClients may not be set yet when globals are constructed
+        this.roundsPlayed.resize(256);
+        for (uint i = 0; i < this.roundsPlayed.length(); i++) {
+            this.roundsPlayed[i] = 0;
+        }
+    }
+
+    bool isNewcomer(Client@ client) {
+        return this.roundsPlayed[uint(client.playerNum)] < AUTOBALANCE_NEWCOMER_ROUNDS;
+    }
+
+    // a player joined a team from spectator (or the slot changed hands)
+    void resetNewcomer(Client@ client) {
+        this.roundsPlayed[uint(client.playerNum)] = 0;
+    }
+
+    // after a full balance: nobody counts as a newcomer any more
+    void settleAll() {
+        for (int t = TEAM_ALPHA; t <= TEAM_BETA; t++) {
+            Team@ team = @G_GetTeam(t);
+            for (int j = 0; @team.ent(j) != null; j++) {
+                if (@team.ent(j).client != null) {
+                    this.roundsPlayed[uint(team.ent(j).client.playerNum)] = AUTOBALANCE_NEWCOMER_ROUNDS;
+                }
+            }
+        }
+    }
+
+    // a round went live: everyone alive on a team played one more round
+    void roundStarted() {
+        for (int t = TEAM_ALPHA; t <= TEAM_BETA; t++) {
+            Team@ team = @G_GetTeam(t);
+            for (int j = 0; @team.ent(j) != null; j++) {
+                Entity@ ent = @team.ent(j);
+                if (@ent.client != null && !ent.isGhosting() && this.roundsPlayed[uint(ent.playerNum)] < 1000) {
+                    this.roundsPlayed[uint(ent.playerNum)]++;
+                }
+            }
+        }
+    }
 
     int maxPerTeam() {
         int cap = g_teams_maxplayers.integer;
@@ -337,6 +385,7 @@ class TeamManager {
     void clientChanged(Client@ client) {
         if (@client != null) {
             this.leaveQueue(client, false);
+            this.resetNewcomer(client);
         }
     }
 
@@ -376,7 +425,7 @@ class TeamManager {
     // Called at the start of each round's countdown (before everyone is respawned). If
     // players left and the queue couldn't refill the gap, move players from the bigger
     // team to the smaller one until the sizes differ by at most one, each time picking
-    // whoever leaves the total skill closest.
+    // whoever leaves the total skill closest, from the newcomers if the bigger team has any.
     void evenTeams() {
         if (g_jca_autoteam.integer == 0) {
             return;
@@ -396,16 +445,22 @@ class TeamManager {
 
             Client@ best = null;
             double bestDiff = -1;
+            bool bestNewcomer = false;
             Team@ team = @G_GetTeam(big);
             for (int j = 0; @team.ent(j) != null; j++) {
                 Client@ client = @team.ent(j).client;
                 if (@client == null) {
                     continue;
                 }
+                bool newcomer = this.isNewcomer(client);
+                if (bestNewcomer && !newcomer) {
+                    continue;
+                }
                 double mu = ratings.muOf(client);
                 double diff = abs((muBig - mu) - (muSmall + mu));
-                if (bestDiff < 0 || diff < bestDiff) {
+                if (bestDiff < 0 || diff < bestDiff || (newcomer && !bestNewcomer)) {
                     bestDiff = diff;
+                    bestNewcomer = newcomer;
                     @best = @client;
                 }
             }
