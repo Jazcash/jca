@@ -12,16 +12,18 @@ Rules that matter most here (full list in [../CLAUDE.md](../CLAUDE.md#rules-from
 | Server install (steamcmd app 1136510) | `~/warfork/server`; binary `wf_server.x86_64`; build commit in `commit.txt` |
 | Deployed gametype | `~/warfork/server/basewf/progs/gametypes/{jca.gt,jca.gtd,jca/}` |
 | Deployed paks | `~/warfork/server/basewf/*.pk3` (from `assets/`) |
-| Main config | `~/warfork/server/basewf/server.cfg` (not in git; timestamped `.bak` copies next to it) |
+| Main config | `~/warfork/server/basewf/server.cfg`, from `server/install/basewf/server.cfg` in this repo |
+| Secrets (rcon/join password) | `~/warfork/server/basewf/server-secrets.cfg` (mode 600, **never in git**, server.cfg execs it) |
 | Write directory | `~/.local/share/warfork-2.1/basewf/` (everything the server writes, plus jca.cfg) |
-| Gametype config | `<write dir>/configs/server/gametypes/jca.cfg` (not in git; `.bak-*` copies next to it) |
+| Gametype config | `<write dir>/configs/server/gametypes/jca.cfg`, from `server/home/basewf/configs/...` |
 | Console log | `<write dir>/wfconsole.log` |
 | Ratings | `<write dir>/ratings/jca.txt` |
 | Stats event log | `<write dir>/stats/jca-events.jsonl` |
 | Live scoreboard | `<write dir>/stats/jca-live.json` |
 | Files jazcash.com writes for the game | `<write dir>/stats/jca-announce.txt`, `<write dir>/stats/jca-countries.txt` |
-| Map titles for BSPs without one | `<write dir>/maps/<name>.txt` |
-| Deploy history | `~/warfork/jca-deploys.log` and the `deployed` git tag |
+| Map titles for BSPs without one | `<write dir>/maps/<name>.txt`, from `server/home/basewf/maps/` |
+| systemd unit and drop-ins | `/etc/systemd/system/warfork.service{,.d/memory.conf}`, from `server/systemd/` |
+| Deploy history | `~/warfork/jca-deploys.log` (config deploys are the `config` lines), the `deployed` (gametype) and `deployed-config` git tags |
 | Engine source | `~/warfork/engine-src` (don't clone it again, never into `/tmp`) |
 | steamcmd | `~/warfork/steamcmd` |
 
@@ -43,19 +45,20 @@ systemd unit `warfork.service` (`systemctl cat warfork`): runs as `ubuntu` in `~
 
 ## rcon
 
-`scripts/rcon.py <command ...>` sends any console command to 127.0.0.1:44400 and prints the reply. It reads `rcon_password` from server.cfg itself: never print, log or commit the password. Most cvars can be changed live this way, e.g. `scripts/rcon.py g_jca_autobalance 25`. A cvar set over rcon lasts until the next restart (or until jca.cfg sets it again at the next gametype load), so also put lasting changes in the right config file.
+`scripts/rcon.py <command ...>` sends any console command to 127.0.0.1:44400 and prints the reply. It reads `rcon_password` from server-secrets.cfg itself (falling back to server.cfg): never print, log or commit the password. Most cvars can be changed live this way, e.g. `scripts/rcon.py g_jca_autobalance 25`. A cvar set over rcon lasts until the next restart (or until jca.cfg sets it again at the next gametype load), so also put lasting changes in the right config file.
 
 Useful commands: `status`, `serverinfo`, `map <name>` (changes map now: interrupts players, same rule as a restart), `maplist rebuild` (rescans paks and map titles, safe), `kick <num>`, `cvarlist g_jca`.
 
 ## Config files
 
-Neither config file is in git. Before editing one, copy it to `<file>.bak-YYYYMMDD-HHMMSS` next to it (that's the existing convention), and describe the change in this doc.
+All of them are in git under `server/` and deployed with `scripts/deploy-config.sh` (see [Deploying config](#deploying-config)). Edit the repo copy, never the live file, and don't make `.bak` copies any more: git is the history. (The old `.bak*` files next to the live configs predate this and contain the rcon password; leave them or delete them, never commit them.)
 
-- **server.cfg** (`~/warfork/server/basewf/`): runs once at startup. Sets `g_gametype "jca"`, hostname (overwritten by the gametype, see below), Steam auth, ports, `sv_http`, `sv_maxclients 256` (engine maximum; restart to change), `rcon_password`, the map list and votes.
+- **server.cfg** (`~/warfork/server/basewf/`, repo `server/install/basewf/server.cfg`): runs once at startup. Sets `g_gametype "jca"`, hostname (overwritten by the gametype, see below), Steam auth, ports, `sv_http`, `sv_maxclients 256` (engine maximum; restart to change), the map list and votes, and runs `exec server-secrets.cfg`.
+  - Secrets: `rcon_password` and `password` (join password, empty) are only in `~/warfork/server/basewf/server-secrets.cfg` (mode 600, gitignored; template in `server/install/basewf/server-secrets.cfg.example`). `exec` finds it through the engine's search paths. The HTTP server (`sv_http`) only serves paks and demos, so it can't leak it. To change the rcon password, edit that file on the server, run `scripts/rcon.py exec server-secrets.cfg` (applies it live), and nothing else needs to change. deploy-config.sh refuses a commit whose `server/` sets either, and refuses to run if the secrets file is missing.
   - Votes: gametype, `numbots` and `maxteamplayers` votes are off (a `numbots 99` + `maxteamplayers 50` + `rebalance` spam hung the engine in `SNAP_WriteFrameSnapToClient`), `g_votable_gametypes` is just `jca`. Map votes are on but limited by `g_enforce_map_pool 1` to `g_map_pool`.
   - Maps: configured once, as `g_maplist` (with `g_maprotation`). The gametype copies `g_maplist` into `g_map_pool` at load and whenever it changes ([map-pool.as](../../gametypes/jca/map-pool.as)), so never set `g_map_pool` anywhere. `servermaplist` hides pool maps without a title and some BSPs have none, so add `<write dir>/maps/<name>.txt` (first token is the title) for those and run `maplist rebuild`.
   - Hostname: the gametype keeps `sv_hostname` equal to `g_jca_hostname` (default `JCA London`) plus ` - Vamp` while vamp is on, so change the name in `g_jca_hostname`, not `sv_hostname` ([server-title.as](../../gametypes/jca/server-title.as)).
-- **jca.cfg** (`<write dir>/configs/server/gametypes/`): runs every time the gametype loads (every map). Sets `g_inactivity_maxtime 30`, `g_antilag_maxtimedelta 250`, `g_vote_cooldowntime 30` (engine default 5; the `g_callvote_*` names don't exist), `g_teams_maxplayers 8`, `g_jca_autoteam`, `g_jca_maxping` (0 = off). `g_jca_autobalance` isn't in it, so its script default applies. Plain cvars that must survive map loads (`g_jca_vamp`, `g_jca_hof_seq`, `g_jca_hostname`) must stay out of it. If jca.cfg doesn't exist, `GT_InitGametype` writes a default one.
+- **jca.cfg** (`<write dir>/configs/server/gametypes/`, repo `server/home/basewf/configs/server/gametypes/jca.cfg`): runs every time the gametype loads (every map). Sets `g_inactivity_maxtime 30`, `g_antilag_maxtimedelta 250`, `g_vote_cooldowntime 30` (engine default 5; the `g_callvote_*` names don't exist), `g_teams_maxplayers 8`, `g_jca_autoteam`, `g_jca_maxping` (0 = off). `g_jca_autobalance` isn't in it, so its script default applies. Plain cvars that must survive map loads (`g_jca_vamp`, `g_jca_hof_seq`, `g_jca_hostname`) must stay out of it. If jca.cfg doesn't exist, `GT_InitGametype` writes a default one.
 
 ## Deploying the gametype
 
@@ -80,6 +83,19 @@ The live server owns 44400 and 44444, so never use those. For changes to how pak
 - `ratings/jca.txt`: one player per line, `<steam_id> <mu> <sigma> <rounds> <name>`. Live player data: don't delete or overwrite it without asking.
 - `~/jca-data/`: the website's SQLite db (derived from the event log, can be rebuilt), session secret, GeoIP database, IP backfill. See the website docs.
 
-## Not in git (yet)
+## Deploying config
 
-server.cfg, jca.cfg, map title files, the systemd unit and its drop-ins live only on this machine, with `.bak` copies as the only history. When you change one, say exactly what changed in this doc so the next agent knows the current state.
+**Status (2026-11-26):** the repo copies match the live files, except that the live server.cfg still sets `rcon_password`/`password` inline (server-secrets.cfg already exists on the server and works with `exec`). The first config deploy, `scripts/deploy-config.sh --force` (no `deployed-config` tag yet), swaps those lines for the `exec` and creates the tag; it needs no restart since the result is the same. Until it has run, use `--force`. Remove this note once done.
+
+`server/` mirrors where each file lives: `server/install/...` → `~/warfork/server/...`, `server/home/...` → `~/.local/share/warfork-2.1/...`, `server/systemd/...` → `/etc/systemd/system/...` (via sudo). Files ending `.example` aren't deployed. To add a new config file (another map title, a new drop-in), put it at the matching path under `server/`.
+
+`scripts/deploy-config.sh [--dry-run] [--force] [<commit>]` (default HEAD) works like deploy.sh: it deploys the commit's files (never the working tree), moves the `deployed-config` tag, logs to `~/warfork/jca-deploys.log`, and stops if the live files differ from the tag (someone edited the server directly: copy those edits into `server/`, commit, rerun with `--force`). A file deleted from `server/` since the last config deploy is deleted on the server. Rolling back is `scripts/deploy-config.sh <older-commit>`. `--dry-run` shows each change as a diff (secret values blanked). Ask Jazcash before a real deploy, as with the gametype.
+
+It never restarts the server or changes the map; it says what each change needs:
+- `server.cfg`: runs only at startup, so it applies at the next restart. Most cvars can be applied now with `scripts/rcon.py <cvar> <value>` (not latched ones like `sv_maxclients`, ports).
+- `jca.cfg`: at the next map load.
+- `maps/*.txt`: `scripts/rcon.py maplist rebuild` (safe).
+- systemd files: it runs `sudo systemctl daemon-reload` (doesn't restart anything); they apply at the next restart.
+For anything needing a restart, wait until `scripts/rcon.py who` exits 0 (the script checks and tells you) or Jazcash OKs it.
+
+The env vars `JCA_CFG_INSTALL`, `JCA_CFG_HOME`, `JCA_CFG_SYSTEMD`, `JCA_CFG_SUDO` (empty = no sudo, no daemon-reload) and `JCA_DEPLOY_LOG` point it elsewhere for testing; test in a `git clone` of the repo so the real tag isn't moved.

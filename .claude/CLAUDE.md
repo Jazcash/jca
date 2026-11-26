@@ -15,7 +15,7 @@ All work on the Warfork server, the JCA gametype and the JCA side of jazcash.com
 3. **Always keep the `.claude` docs updated** in the same commit as the change: this file for the gametype, [docs/server.md](docs/server.md) for server operations, `~/jazcash.com/.claude/CLAUDE.md` for the website. Write what a future agent needs to work without re-deriving it: where things are, why they're that way, what went wrong before. Fix anything you find out of date.
 4. **Update the player-facing changelog and About page** whenever a change to the gametype, the website or the server is something players will notice: a bullet in `CHANGELOG.md` here (shown at jazcash.com/jca/changes) and the lists in `~/jazcash.com/pages/jca/about.vue` (shown at jazcash.com/jca/about, a site deploy is needed for it). Keep `README.md` in step with About too.
 
-The usual flow for a gametype change: edit, `scripts/compile-check.sh` ([docs/server.md](docs/server.md#compile-check)), update README/CHANGELOG/About/docs, commit, then deploy with `scripts/deploy.sh` (ask first; see Deployment below). For the site: edit, lint, commit, `npm run deploy` (see `~/jazcash.com/.claude/CLAUDE.md`).
+The usual flow for a gametype change: edit, `scripts/compile-check.sh` ([docs/server.md](docs/server.md#compile-check)), update README/CHANGELOG/About/docs, commit, then deploy with `scripts/deploy.sh` (ask first; see Deployment below). For a server config change (server.cfg, jca.cfg, map titles, systemd unit): edit the copy under `server/`, commit, `scripts/deploy-config.sh --dry-run`, then deploy it (ask first). For the site: edit, lint, commit, `npm run deploy` (see `~/jazcash.com/.claude/CLAUDE.md`).
 
 ## The whole system at a glance
 
@@ -92,6 +92,10 @@ gametypes/
                     stats/jca-announce.txt (see server/utils/jca/award-announce.ts there)
     flags.as        CountryFlags: scoreboard flag column from stats/jca-countries.txt (written by
                     jazcash.com, see server/utils/jca/countries.ts there)
+server/           The live server's config files, deployed by scripts/deploy-config.sh. Paths mirror where they go:
+  install/          -> ~/warfork/server/ (basewf/server.cfg; secrets are NOT here, see Deployment)
+  home/             -> ~/.local/share/warfork-2.1/ (basewf/configs/server/gametypes/jca.cfg, basewf/maps/*.txt)
+  systemd/          -> /etc/systemd/system/ (warfork.service, warfork.service.d/memory.conf)
 assets/           Paks the server needs, deployed to ~/warfork/server/basewf by scripts/deploy.sh.
                   jca_flags_v2.pk3: flag images (scripts/build-flags.sh builds it)
   generic/, shared/, legacy/
@@ -100,7 +104,8 @@ assets/           Paks the server needs, deployed to ~/warfork/server/basewf by 
                   here does NOT change server behaviour.
   as.predefined   Type stubs for the engine's script API (for the angel-lsp VS Code extension only, never loaded by the game)
 scripts/
-  deploy.sh         Deploy a commit to the live server (see Deployment)
+  deploy.sh         Deploy a commit's gametype to the live server (see Deployment)
+  deploy-config.sh  Deploy a commit's server/ configs to the live server (see Deployment)
   compile-check.sh  Compile the gametype on a throwaway server (port 44490)
   rcon.py           rcon to the live server; `rcon.py who` says whether a restart is OK
   build-flags.sh    Builds assets/jca_flags_v*.pk3
@@ -127,6 +132,7 @@ scripts/
 Full details, paths and history: [docs/server.md](docs/server.md). The essentials:
 
 - Deploy with `scripts/deploy.sh [<commit>]` (default HEAD; `--dry-run` previews). It deploys the commit's files, never the working tree, so commit first. Rolling back is `scripts/deploy.sh <older-commit>`; the `deployed` tag marks what's live. A plain deploy doesn't interrupt anyone (it takes effect at the next map load) but still changes the live server, so ask Jazcash before running it.
+- Server configs are in `server/` and deploy with `scripts/deploy-config.sh [--dry-run] [<commit>]`: same commit-only, drift check and rollback rules, tag `deployed-config`. It never restarts; changes to server.cfg or the systemd unit wait for a restart that's OK by `scripts/rcon.py who`. **Secrets (`rcon_password`, `password`) are never in git**: they're in the server-only, gitignored `~/warfork/server/basewf/server-secrets.cfg`, which server.cfg execs. Never print it or copy it into the repo. Details: [docs/server.md](docs/server.md#deploying-config).
 - Restarting (`sudo systemctl restart warfork`) or forcing a map change disconnects or interrupts players: only when `scripts/rcon.py who` says it's OK (empty, or only Jazcash), or Jazcash has explicitly said so.
 - Compile-check with `scripts/compile-check.sh` before deploying, and check `wfconsole.log` after the next map load.
 - `scripts/rcon.py <command>` for live cvar changes; it reads the rcon password itself (never print it).
