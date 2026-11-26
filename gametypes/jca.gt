@@ -24,5 +24,6 @@ jca/vamp.as;
 jca/map-pool.as;
 jca/live.as;
 jca/hof-announce.as;
+jca/flags.as;
 
 legacy/quake1.as;

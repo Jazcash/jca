@@ -559,6 +559,7 @@ void __G_CallStop( Entity @ent );
 void __G_CallPain( Entity @ent, Entity @other, float kick, float damage );
 void __G_CallDie( Entity @ent, Entity @inflicter, Entity @attacker );
 int G_SkinIndex( const String &in );
+int G_ImageIndex( const String &in );
 int G_ModelIndex( const String &in );
 int G_SoundIndex( const String &in );
 int G_ModelIndex( const String &in, bool pure );

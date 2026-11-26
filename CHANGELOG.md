@@ -8,6 +8,7 @@ Add an entry when deploying a change players will notice; leave out internal cha
 
 ## 2026-11-26
 
+- The scoreboard shows a country flag next to each name. It's the country on your Steam profile, or your IP's country if your profile doesn't set one.
 - New Hall of Fame medals are announced in chat at the end of the round: the first time you reach Gold, Silver or Bronze in an award (or a better medal than you've had before).
 - Only rounds with at least 2 players on each team change ratings.
 - New vote: `callvote vamp <0-100>` turns on lifesteal. You heal by that percentage of the damage you deal to enemies, up to 500 HP. Ammo is infinite while vamp is on, and vamp rounds aren't rated.
