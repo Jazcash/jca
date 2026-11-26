@@ -262,6 +262,7 @@ void GT_ThinkRules() {
     syncMapPool();
     vamp.think();
     liveScoreboard.think(); // after everything that can move players this frame
+    hofAnnouncer.think();
 
     // print count of players alive and show class icon in the HUD
 

@@ -43,3 +43,5 @@ Every round the server also appends a line of JSON to `stats/jca-events.jsonl` i
 - Each round records, per player: name, team, kills, deaths, assists, damage dealt and taken, whether they survived or won a clutch (last one alive on their team against 2 or more), rating before and after, who they killed, and per-weapon shots, hits, damage and kills.
 - Match start and end are recorded too, with the final score and who was on each team at the end. Players who leave before the end count as having abandoned the match.
 - The file is only ever appended to. It is the source of truth: the website's database can be rebuilt from it at any time.
+
+When a round puts a player in the top 3 of a [Hall of Fame](https://jazcash.com/jca/hall-of-fame) award for the first time (or higher than they've been before), the server announces it in chat a second or two after the round ends, with the medal in its colour: Gold in yellow, Silver in white, Bronze in orange. jazcash.com works the awards out and writes new medals to `stats/jca-announce.txt`; `gametypes/jca/hof-announce.as` prints them.

@@ -21,6 +21,7 @@ JCA is a custom **gametype for Warfork**, a Quake-style arena FPS built on the q
 - Team joining is handled by script ([teams.as](../gametypes/jca/teams.as)): `G_RegisterCommand("join")` overrides the engine's `join`/`enterqueue`/`leavequeue` (an existing command name registered from script is routed to `GT_Command`). Cap per team is the engine cvar `g_teams_maxplayers` (8), extras wait in a FIFO queue filled every frame, placement is by team size then total rating mu. `g_jca_autoteam 1` blocks team choice/switching and evens teams that differ by 2+ at each PREROUND. The engine's challengers queue is unused (it only runs outside PLAYTIME). Callvote `put`/bots still go through the engine directly.
 - Callvotes: spectators only count towards the required yes votes if they vote. The engine ignores voters whose `lastActivity` is older than `g_inactivity_maxtime` unless they voted, so `SpectatorVoteFilter` ([vote-filter.as](../gametypes/jca/vote-filter.as)) writes a stale `lastActivity` to every spectator each frame and restores it when they join a team. The engine's `vote` command itself can't be blocked from script (registering it replaces the engine handler).
 - Vamp/lifesteal: `callvote vamp <0-100>` ([vamp.as](../gametypes/jca/vamp.as)), stored in the plain cvar `g_jca_vamp` so it survives map loads (keep it out of jca.cfg, which runs every map load) and reset to 0 on the `disconnect` of the last human. Heals the attacker in the `dmg` score event (fires before the target's health drops, so overkill is excluded) up to `VAMP_MAX_HEALTH` (500; spawn health stays `SPAWN_HEALTH` 300, and the engine doesn't cap or decay player health above `max_health`), and sets `gametype.infiniteAmmo` every frame while it's on. `RatingSystem.roundStarted` skips rating while it's on. Script callvotes go through `GT_Command` `callvotevalidate`/`callvotepassed` and always take exactly one argument (engine hardcodes it).
+- Hall of Fame medal announcements: jazcash.com works out the awards and, after ingesting a round, appends any player's new best place (Gold/Silver/Bronze, `hof_best` table) to `stats/jca-announce.txt` (`server/utils/jca/award-announce.ts` there). [hof-announce.as](../gametypes/jca/hof-announce.as) polls that file every second and prints new lines to chat; the last printed seq is in the plain cvar `g_jca_hof_seq` so map changes don't repeat them. Note `String.locate(str, n)` skips n matches, not n characters.
 - A `fish` client command prints the caller's steam_id (debug helper).
 
 ## Layout
@@ -51,6 +52,8 @@ gametypes/
     map-pool.as     syncMapPool: keeps g_map_pool (callvote map / servermaplist) equal to g_maplist
     live.as         LiveScoreboard: overwrites stats/jca-live.json every 2s with the current scoreboard
                     (jazcash.com/jca/live reads it, see server/utils/jca/live.ts there)
+    hof-announce.as HallOfFameAnnouncer: prints new Hall of Fame medals that jazcash.com writes to
+                    stats/jca-announce.txt (see server/utils/jca/award-announce.ts there)
   generic/, shared/, legacy/
                   Stock Warfork scripts, copied here for reference and IDE type resolution.
                   The live server loads its own copies from the game's pk3s, so editing these
