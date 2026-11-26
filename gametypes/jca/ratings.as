@@ -379,6 +379,10 @@ class RatingSystem {
     void roundStarted() {
         this.participants.resize(0);
 
+        if (vamp.enabled()) {
+            return; // vamp rounds aren't rated (vamp.roundStarted tells everyone)
+        }
+
         for (int t = TEAM_ALPHA; t <= TEAM_BETA; t++) {
             Team@ team = @G_GetTeam(t);
             for (int j = 0; @team.ent(j) != null; j++) {

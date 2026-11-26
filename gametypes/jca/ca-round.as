@@ -187,6 +187,7 @@ class cCARound {
 
             ratings.roundStarted();
             statsLog.roundStarted();
+            vamp.roundStarted();
         }
         break;
 

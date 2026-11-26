@@ -15,4 +15,6 @@ const int CA_ROUNDSTATE_POSTROUND = 4;
 const float TELEFRAG_RAW_DAMAGE = 100000.0f;
 const float TELEFRAG_STAT_DAMAGE = 300.0f;
 
+const float SPAWN_HEALTH = 300.0f; // no armor, just health (~equivalent to 100hp + 150ra)
+
 cCARound caRound;

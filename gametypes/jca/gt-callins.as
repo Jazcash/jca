@@ -23,6 +23,17 @@ bool GT_Command(Client@ client, const String& cmdString, const String& argsStrin
     } else if (cmdString.tolower() == "leavequeue") {
         teamManager.leaveQueue(client, true);
         return true;
+    } else if (cmdString == "callvotevalidate") {
+        if (argsString.getToken(0) == "vamp") {
+            return vamp.validate(client, argsString.getToken(1));
+        }
+        client.printMessage("Unknown callvote " + argsString.getToken(0) + "\n");
+        return false;
+    } else if (cmdString == "callvotepassed") {
+        if (argsString.getToken(0) == "vamp") {
+            vamp.passed(argsString.getToken(1));
+        }
+        return true;
     } else if (cmdString == "fish") {
         G_PrintMsg(client.getEnt(), client.getUserInfoKey("steam_id") + "\n");
         return true;
@@ -94,6 +105,7 @@ void GT_ScoreEvent(Client@ client, const String& score_event, const String& args
             if (@client != null) {
                 assists.damaged(G_GetEntity(args.getToken(0).toInt()), client.getEnt());
                 mvp.damaged(G_GetEntity(args.getToken(0).toInt()), client.getEnt(), damage);
+                vamp.damaged(G_GetEntity(args.getToken(0).toInt()), client.getEnt(), damage);
             }
             statsLog.damaged(G_GetEntity(args.getToken(0).toInt()), client, damage);
         }
@@ -128,6 +140,9 @@ void GT_ScoreEvent(Client@ client, const String& score_event, const String& args
             mvp.reset(client.playerNum);
             statsCarry.reset(client); // the slot may be reused by someone else
             spectatorVoteFilter.reset(client);
+            if (score_event == "disconnect") {
+                vamp.clientLeft(client);
+            }
         }
     } else if (score_event == "rebalance" || score_event == "shuffle") {
         // The engine has wiped everyone's stats; statsCarry keeps kills, deaths and damage.
@@ -206,7 +221,7 @@ void GT_PlayerRespawn(Entity@ ent, int old_team, int new_team) {
             }
         }
 
-        ent.health = 300; // no armor, just health (~equivalent to 100hp + 150ra)
+        ent.health = SPAWN_HEALTH;
 
         // select rocket launcher
         ent.client.selectWeapon(WEAP_ROCKETLAUNCHER);
@@ -392,6 +407,9 @@ void GT_InitGametype() {
     syncMapPool();
 
     ratings.load();
+
+    G_RegisterCallvote("vamp", "<0-100>", "integer",
+        "Lifesteal: heal this % of the damage you deal to enemies, up to spawn health (0 = off). Rounds with vamp on aren't rated");
 
     gametype.spawnableItemsMask = 0;
     gametype.respawnableItemsMask = 0;

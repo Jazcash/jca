@@ -12,6 +12,7 @@ The JCA gametype for Warfork is the standard Clan Arena experience with few nota
 - Players are rated per round and their rating is shown in the scoreboard (Skill column)
 - During the pre-round countdown players pass through each other, so spawn clumps don't block. It ends at "Fight!": collisions come back straight away, except for players standing inside each other, who keep it only until they've moved apart (1.5 seconds at most)
 - Players idle for 30 seconds during a round are moved to spectator
+- `callvote vamp <0-100>` turns on lifesteal: hitting an enemy heals you by that percentage of the damage dealt (not counting overkill), up to the 300 spawn health. `callvote vamp 0` turns it off. Rounds that start with vamp on aren't rated, and chat says so at the start of each one. It stays on across map changes and turns off when the last player leaves the server
 - Spectators only count towards a callvote if they vote: one who doesn't vote isn't added to the number of yes votes needed
 - Handicap is disabled: anyone with `handicap` set above 0 is moved to spectator until they type `handicap 0`
 - Teams are capped at 8v8, with unlimited spectators. If both teams are full, `join` puts you in a queue and you're added as soon as a slot frees up (type `leavequeue` to leave it)
@@ -26,6 +27,7 @@ Every round updates each player's rating with the Weng-Lin (OpenSkill) Bradley-T
 - Only rounds with at least 2 players on each team at the start (2v2, 2v3 and up) are rated. 1v1 and 1v2 rounds don't change anyone's rating.
 - Each round moves ratings at half strength, because single rounds are noisy.
 - Draws count as half a win. Rounds ended by a team shuffle/rebalance are ignored.
+- Rounds that start with vamp (lifesteal) on aren't rated.
 - Rounds with any bot in them aren't rated. Players without a Steam ID aren't rated and count as average players when working out team strength.
 - The scoreboard shows the conservative estimate `mu - 3*sigma`, shifted so new players show 0 and scaled by 4. An established average player sits around 80 and only very weak players go negative.
 - `callvote rebalance` splits the players into the two teams with the closest total `mu` (team sizes differ by at most one), moving as few players as possible (nobody moves unless the split gets closer), and prints the predicted win chance. `callvote shuffle` is unchanged.
