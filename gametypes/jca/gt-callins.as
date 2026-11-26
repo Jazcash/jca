@@ -456,6 +456,7 @@ void GT_InitGametype() {
     // quotes in a configstring: the server sends them quoted, and an extra quote breaks clients' parsing
     G_ConfigString(CS_SCB_PLAYERTAB_TITLES, "AVATAR ^7 Name Dmg K D A DG/DR MVP Skill Ping R");
     G_ConfigString(CS_SCB_PLAYERTAB_LAYOUT, "%a l1 %p l1.25 %n 128 %i 40 %i 20 %i 20 %i 20 %s 42 %i 32 %s 36 %l 38 %r l1");
+    countryFlags.precache(); // makes clients download the flag images (flags.as)
 
     // add commands
     G_RegisterCommand("gametype");

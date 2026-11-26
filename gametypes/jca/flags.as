@@ -6,19 +6,32 @@
 // player joins: the site picks up the join line from the stats event log. Lines are
 // "<steam_id> <cc>", where cc is a lowercase ISO 3166-1 alpha-2 code.
 //
-// The images are gfx/flags/<cc>.png in assets/jca_flags_v1_21pure.pk3 (scripts/build-flags.sh), which
-// clients download on connect. The scoreboard's %p column takes an image index, and 0 draws nothing.
+// The images are gfx/flags/<cc>.png in assets/jca_flags_v1.pk3 (scripts/build-flags.sh). precache()
+// puts that pak on the pure list at map load with G_PureFile, the way a map's own pak gets there, so
+// clients download it on connect. The pak's name deliberately has no "pure" suffix: that would make it
+// pure for as long as the file exists, and only a server restart would take it off the list again.
+// Like this, deploying without the pak (or without precache()) and changing map is enough.
+// The scoreboard's %p column takes an image index, and 0 draws nothing.
 // Images are only registered for countries someone on the server is from, because the image precache
 // (MAX_IMAGES 256) is shared with everything else the game shows.
 
 const String FLAGS_FILE = "stats/jca-countries.txt";
 const uint FLAGS_POLL_MS = 5000;
 
+const String FLAGS_PROBE = "gfx/flags/gb.png"; // any file in the pak
+
 class CountryFlags {
     uint lastPoll = 0;
     String lastContent = "";
     Dictionary countries; // steam_id -> cc
     Dictionary images;    // cc -> image index
+
+    // call from GT_InitGametype: G_PureFile only works while the map is loading
+    void precache() {
+        if (G_FileExists(FLAGS_PROBE)) {
+            G_PureFile(FLAGS_PROBE);
+        }
+    }
 
     void think() {
         if (this.lastPoll != 0 && realTime - this.lastPoll < FLAGS_POLL_MS) {

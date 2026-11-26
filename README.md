@@ -9,6 +9,7 @@ The JCA gametype for Warfork is the standard Clan Arena experience with few nota
 - Automatic balancing: every new game starts with the teams balanced by skill, and if at the start of a round the predicted win chances are more than 30 points apart (worse than 65% - 35%), the teams are rebalanced (same as `callvote rebalance`) and chat says so. `g_jca_autobalance` sets the threshold (0 turns automatic balancing off)
 - An assist is any damage dealt to an enemy who dies later in the same round, if you didn't get the kill
 - Killer's HP is no longer shown upon your death
+- The scoreboard shows a country flag next to each player's name: the country set on your Steam profile, or your IP's country if your profile doesn't set one (IP geolocation by [DB-IP](https://db-ip.com), flags from [flag-icons](https://github.com/lipis/flag-icons)). jazcash.com works the countries out and writes them to `stats/jca-countries.txt`; the images are in `assets/jca_flags_v1.pk3` (built by `scripts/build-flags.sh`), which players download when they connect
 - Players are rated per round and their rating is shown in the scoreboard (Skill column)
 - During the pre-round countdown players pass through each other, so spawn clumps don't block. It ends at "Fight!": collisions come back straight away, except for players standing inside each other, who keep it only until they've moved apart (1.5 seconds at most)
 - Players idle for 30 seconds during a round are moved to spectator

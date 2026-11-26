@@ -1,4 +1,4 @@
-// Builds assets/jca_flags_v1_21pure.pk3: one square PNG per country at gfx/flags/<cc>.png.
+// Builds assets/jca_flags_v1.pk3: one square PNG per country at gfx/flags/<cc>.png.
 //
 //   scripts/build-flags.sh
 //
@@ -7,11 +7,9 @@
 // at the top of a row that is 1.25 lines tall, so putting the flag in the bottom 3/4 of the square
 // lines its centre up with the name text.
 // Flags come from the flag-icons npm package (MIT, https://github.com/lipis/flag-icons).
-// Clients only download pure paks, and the engine only treats a pak as pure if its name ends in
-// APP_PK3_VERSION + "pure" ("21pure" for Warfork 2.1, like data0_21pure.pk3); other pure-named paks
-// are skipped entirely. If an engine update changes that version, rename the pak to match or the flags
-// silently disappear. If the flags change, bump v1 in the name (and PAK_NAME in build-flags.sh) so
-// clients don't keep a stale copy.
+// The gametype puts the pak on the pure list at map load (flags.as precache), so clients download it.
+// If the flags change, bump v1 in the name (and PAK_NAME in build-flags.sh) so clients don't keep a
+// stale copy.
 
 const fs = require("fs");
 const path = require("path");
