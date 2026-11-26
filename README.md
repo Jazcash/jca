@@ -23,7 +23,8 @@ Every round updates each player's rating with the Weng-Lin (OpenSkill) Bradley-T
 
 - A player counts for a round if they're alive on a team when it starts. Leaving mid-round still counts as playing the round.
 - If the winners' predicted win chance was 90% or more, nobody's rating changes, so stomping much weaker players earns nothing. Upsets still count.
-- Each round moves ratings at half strength, and 1v1 rounds at a quarter, because single rounds are noisy.
+- Only rounds with at least 2 players on each team at the start (2v2, 2v3 and up) are rated. 1v1 and 1v2 rounds don't change anyone's rating.
+- Each round moves ratings at half strength, because single rounds are noisy.
 - Draws count as half a win. Rounds ended by a team shuffle/rebalance are ignored.
 - Rounds with any bot in them aren't rated. Players without a Steam ID aren't rated and count as average players when working out team strength.
 - The scoreboard shows the conservative estimate `mu - 3*sigma`, shifted so new players show 0 and scaled by 4. An established average player sits around 80 and only very weak players go negative.

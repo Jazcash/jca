@@ -39,8 +39,9 @@ const double RATING_STOMP_THRESHOLD = 0.9;
 // so each one should move ratings less than a whole match would.
 const double RATING_UPDATE_WEIGHT = 0.5;
 
-// Extra scale for 1v1 rounds (on top of RATING_UPDATE_WEIGHT).
-const double RATING_1V1_WEIGHT = 0.5;
+// Rounds are only rated when both teams started with at least this many players
+// (2v2, 2v3, ...). 1v1 and 1vN rounds are too easy to farm, e.g. against an AFK opponent.
+const int RATING_MIN_TEAM_SIZE = 2;
 
 const double RATING_E = 2.718281828459045; // the script API has pow() but no exp()
 
@@ -456,14 +457,20 @@ class RatingSystem {
         double pAlpha = this.winChance(teamMu[TEAM_ALPHA], teamSigmaSq[TEAM_ALPHA], teamMu[TEAM_BETA], teamSigmaSq[TEAM_BETA]);
         this.lastWinChance = pAlpha;
 
+        // too few players on a team (1v1, 1v2, ...): not rated
+        bool tooSmall = playerCount[TEAM_ALPHA] < RATING_MIN_TEAM_SIZE || playerCount[TEAM_BETA] < RATING_MIN_TEAM_SIZE;
+
         // the expected team won comfortably: nothing learned, nobody moves
-        if ((winningTeam == TEAM_ALPHA && pAlpha >= RATING_STOMP_THRESHOLD)
-            || (winningTeam == TEAM_BETA && 1.0 - pAlpha >= RATING_STOMP_THRESHOLD)) {
+        bool stomp = (winningTeam == TEAM_ALPHA && pAlpha >= RATING_STOMP_THRESHOLD)
+            || (winningTeam == TEAM_BETA && 1.0 - pAlpha >= RATING_STOMP_THRESHOLD);
+
+        if (tooSmall || stomp) {
             for (uint i = 0; i < this.participants.length(); i++) {
                 RoundParticipant@ p = this.participants[i];
                 if (@p.rating != null && @p.client != null && this.steamIdOf(p.client) == p.rating.steamId) {
-                    G_PrintMsg(p.client.getEnt(), "Rating: " + this.displayValue(p.rating) + " (no change, "
-                        + (p.team == winningTeam ? "expected win" : "expected loss") + ")\n");
+                    String reason = tooSmall ? ("needs " + RATING_MIN_TEAM_SIZE + "+ players per team")
+                        : (p.team == winningTeam ? "expected win" : "expected loss");
+                    G_PrintMsg(p.client.getEnt(), "Rating: " + this.displayValue(p.rating) + " (no change, " + reason + ")\n");
                 }
             }
             this.participants.resize(0);
@@ -472,9 +479,6 @@ class RatingSystem {
 
         this.lastRated = true;
         double weight = RATING_UPDATE_WEIGHT;
-        if (playerCount[TEAM_ALPHA] == 1 && playerCount[TEAM_BETA] == 1) {
-            weight *= RATING_1V1_WEIGHT;
-        }
 
         for (int t = TEAM_ALPHA; t <= TEAM_BETA; t++) {
             double p = (t == TEAM_ALPHA) ? pAlpha : 1.0 - pAlpha;
