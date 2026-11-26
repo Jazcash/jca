@@ -5,9 +5,10 @@
 // The menu is the stock in-game "custom" menu that the client opens on the "mecu" game command
 // (cgame CG_SC_MenuCustom -> ui/porkui/custom.rml, also used by stock bomb/ctftactics). Clicking a
 // button sends "mapvote <n>", which reaches GT_Command. custom.rml writes the button labels into
-// the page as raw RML, so a label can hold an <img>: that is how the map pictures are shown. The
-// label is double-quoted on the way through, so the markup must only use single quotes. If the
-// pictures ever break a client's menu, `g_jca_mapvote_images 0` (rcon, live) sends plain names.
+// the page as raw RML, so a label can hold any markup: that is how the maps are shown side by side
+// with pictures (pictureRow). The label is double-quoted on the way through, so the markup must
+// only use single quotes. If the pictures ever break a client's menu, `g_jca_mapvote_images 0`
+// (rcon, live) sends plain stacked names.
 //
 // The pictures are gfx/jca/maps/<map>.jpg in assets/jca_mapshots_v1.pk3 (scripts/build-mapshots.sh),
 // put on the pure list at map load like the flags pak (flags.as has the rules: no "pure" in the
@@ -28,6 +29,9 @@ Cvar g_jca_mapvote_images("g_jca_mapvote_images", "1", 0); // 0 sends names with
 
 const uint MAPVOTE_CHOICES = 3;
 const uint MAPVOTE_RESULT_MS = 2000; // the result is shown this long before the map loads
+const String MAPVOTE_TITLE = "Vote for the next map";
+// longest picture-row label (pictureRow): 1024 minus the rest of the client's menu_open line, with margin
+const uint MAPVOTE_MAX_LABEL = 920;
 
 class MapVote {
     array<String> choices;
@@ -124,18 +128,44 @@ class MapVote {
     }
 
     void showMenu(Client@ client) {
-        bool images = g_jca_mapvote_images.integer != 0;
-        String cmd = "mecu \"Vote for the next map\"";
+        String row = g_jca_mapvote_images.integer != 0 ? this.pictureRow() : "";
+        if (!row.empty()) {
+            client.execGameCommand("mecu \"" + MAPVOTE_TITLE + "\" \"" + row + "\" \"\"");
+            return;
+        }
+        // plain names, one button each, stacked
+        String cmd = "mecu \"" + MAPVOTE_TITLE + "\"";
         for (uint i = 0; i < this.choices.length(); i++) {
-            String m = this.choices[i];
-            String label = m;
-            String pic = "gfx/jca/maps/" + m + ".jpg";
-            if (images && G_FileExists(pic)) {
-                label = "<img src='/" + pic + "' style='display:block;width:256dp;height:144dp;margin:0 auto 4dp auto;'/>" + m;
-            }
-            cmd += " \"" + label + "\" \"mapvote " + (i + 1) + "\"";
+            cmd += " \"" + this.choices[i] + "\" \"mapvote " + (i + 1) + "\"";
         }
         client.execGameCommand(cmd);
+    }
+
+    // The maps side by side with their pictures, as the label of a single menu entry, or "" if it
+    // won't fit. custom.rml makes every entry a full-width block button (60% of the 360dp menu, so
+    // stacked), and we only control what goes inside it. So the label closes that button straight
+    // away (leaving it as a "Click a map" line, whose empty command just closes the menu), adds a
+    // row of our own buttons with the same command/onclick attributes custom.rml gives its own, and
+    // opens a hidden button for custom.rml's closing </button>. A second close() from the click
+    // bubbling to an outer element is harmless (it just hides the UI again). The whole client-side
+    // "menu_open custom title ... btn1 \"<label>\" cmd1 \"\"" line must fit MAX_STRING_CHARS (1024):
+    // CG_SC_MenuCustom cuts it off silently, hence the terse markup and the length check.
+    String pictureRow() {
+        String row = "Click a map to vote</button><div style='text-align:center;'>";
+        for (uint i = 0; i < this.choices.length(); i++) {
+            String m = this.choices[i];
+            String pic = "gfx/jca/maps/" + m + ".jpg";
+            row += "<button command='cmd mapvote " + (i + 1) + "' onclick='$onCustomClick'"
+                + " style='display:inline-block;vertical-align:top;width:31%;margin:0 1%;padding:2dp;font-size:11dp;'>"
+                + (G_FileExists(pic) ? "<img src='/" + pic + "' style='width:100dp;height:56dp;'/>"
+                                     : "<div style='height:56dp;'></div>")
+                + "<br/>" + m + "</button>";
+        }
+        row += "</div><button style='display:none;'>";
+        if (row.length() > MAPVOTE_MAX_LABEL) {
+            return "";
+        }
+        return row;
     }
 
     int count(int choice) {
