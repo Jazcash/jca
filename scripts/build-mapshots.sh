@@ -13,9 +13,9 @@
 # Needs node and network access for npm. Deploy the result with scripts/deploy.sh.
 set -euo pipefail
 
-PAK_NAME=jca_mapshots_v1.pk3
-W=256
-H=144
+PAK_NAME=jca_mapshots_v2.pk3
+W=512
+H=288
 repo="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 basewf="${BASEWF:-$HOME/warfork/server/basewf}"
 maplist=$(sed -n 's/^set g_maplist "\(.*\)".*/\1/p' "$repo/server/install/basewf/server.cfg")

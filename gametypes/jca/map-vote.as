@@ -10,7 +10,7 @@
 // only use single quotes. If the pictures ever break a client's menu, `g_jca_mapvote_images 0`
 // (rcon, live) sends plain stacked names.
 //
-// The pictures are gfx/jca/maps/<map>.jpg in assets/jca_mapshots_v1.pk3 (scripts/build-mapshots.sh),
+// The pictures are gfx/jca/maps/<map>.jpg in assets/jca_mapshots_v2.pk3 (scripts/build-mapshots.sh),
 // put on the pure list at map load like the flags pak (flags.as has the rules: no "pure" in the
 // name, bump the version when the contents change). A client only has a map's own levelshot if it
 // has downloaded that map, which is why we ship our own copies.
@@ -32,6 +32,7 @@ const uint MAPVOTE_RESULT_MS = 2000; // the result is shown this long before the
 const String MAPVOTE_TITLE = "Vote for the next map";
 // longest picture-row label (pictureRow): 1024 minus the rest of the client's menu_open line, with margin
 const uint MAPVOTE_MAX_LABEL = 920;
+const uint MAPVOTE_ROW_W = 820; // dp: three 264dp buttons plus margins
 
 class MapVote {
     array<String> choices;
@@ -147,18 +148,23 @@ class MapVote {
     // away (leaving it as a "Click a map" line, whose empty command just closes the menu), adds a
     // row of our own buttons with the same command/onclick attributes custom.rml gives its own, and
     // opens a hidden button for custom.rml's closing </button>. A second close() from the click
-    // bubbling to an outer element is harmless (it just hides the UI again). The whole client-side
+    // bubbling to an outer element is harmless (it just hides the UI again).
+    // The menu frame is a fixed 360dp wide (ingame.rcss #modal-frame) and #menu-ingame clips its
+    // overflow, so the row is wider than the frame, centred with a negative margin, and escapes the
+    // clipping with libRocket's `clip:none` (inherited, so it covers the buttons too). Its own dark
+    // background keeps the names readable where it hangs over the game. The whole client-side
     // "menu_open custom title ... btn1 \"<label>\" cmd1 \"\"" line must fit MAX_STRING_CHARS (1024):
     // CG_SC_MenuCustom cuts it off silently, hence the terse markup and the length check.
     String pictureRow() {
-        String row = "Click a map to vote</button><div style='text-align:center;'>";
+        String row = "Click a map to vote</button><div style='text-align:center;clip:none;width:"
+            + MAPVOTE_ROW_W + "dp;margin-left:-" + (MAPVOTE_ROW_W - 360) / 2 + "dp;background-color:#101018e0;padding:6dp 0;'>";
         for (uint i = 0; i < this.choices.length(); i++) {
             String m = this.choices[i];
             String pic = "gfx/jca/maps/" + m + ".jpg";
             row += "<button command='cmd mapvote " + (i + 1) + "' onclick='$onCustomClick'"
-                + " style='display:inline-block;vertical-align:top;width:31%;margin:0 1%;padding:2dp;font-size:11dp;'>"
-                + (G_FileExists(pic) ? "<img src='/" + pic + "' style='width:100dp;height:56dp;'/>"
-                                     : "<div style='height:56dp;'></div>")
+                + " style='display:inline-block;width:264dp;margin:0 4dp;'>"
+                + (G_FileExists(pic) ? "<img src='/" + pic + "' style='width:250dp;height:140dp;'/>"
+                                     : "<div style='height:140dp;'></div>")
                 + "<br/>" + m + "</button>";
         }
         row += "</div><button style='display:none;'>";
