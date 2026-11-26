@@ -254,6 +254,7 @@ void GT_ThinkRules() {
     teamManager.think();
     spectatorVoteFilter.think(); // after teamManager, which may move spectators onto a team
     syncMapPool();
+    vamp.think();
 
     // print count of players alive and show class icon in the HUD
 

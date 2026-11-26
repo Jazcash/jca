@@ -4,8 +4,10 @@
 // Rounds that start with vamp on aren't rated (RatingSystem.roundStarted), and chat says so
 // at the start of each such round. The value is a plain cvar, so it survives map changes
 // (don't set it in jca.cfg, which runs on every map load), and it's reset to 0 when the
-// last human leaves the server. A script callvote always needs exactly one argument (the
-// engine hardcodes expectedargs = 1), so a bare `callvote vamp` just prints the usage.
+// last human leaves the server. While it's on, ammo is infinite (gametype.infiniteAmmo,
+// which the engine copies into the game state each frame so client prediction agrees).
+// A script callvote always needs exactly one argument (the engine hardcodes
+// expectedargs = 1), so a bare `callvote vamp` just prints the usage.
 
 Cvar g_jca_vamp = Cvar("g_jca_vamp", "0", 0);
 
@@ -76,6 +78,11 @@ class VampMode {
         float dealt = damage < target.health ? damage : target.health; // no overkill
         float health = attacker.health + dealt * this.percent() / 100.0f;
         attacker.health = health > SPAWN_HEALTH ? SPAWN_HEALTH : health;
+    }
+
+    // every frame, so a passed or reset vote applies straight away
+    void think() {
+        gametype.infiniteAmmo = this.enabled();
     }
 
     void roundStarted() {
