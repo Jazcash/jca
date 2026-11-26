@@ -29,13 +29,24 @@ Cvar g_teams_allow_uneven = Cvar("g_teams_allow_uneven", "1", 0); // engine cvar
 class TeamManager {
     array<int> queue; // playerNums, front is next in
     array<int> roundsPlayed; // by playerNum
+    array<int> swappedRound; // by playerNum: caRound.numRounds when last auto-swapped
 
     TeamManager() {
         // fixed size: maxClients may not be set yet when globals are constructed
         this.roundsPlayed.resize(256);
+        this.swappedRound.resize(256);
         for (uint i = 0; i < this.roundsPlayed.length(); i++) {
             this.roundsPlayed[i] = 0;
+            this.swappedRound[i] = -AUTOSWAP_COOLDOWN_ROUNDS;
         }
+    }
+
+    bool canSwap(Client@ client) {
+        return caRound.numRounds - this.swappedRound[uint(client.playerNum)] >= AUTOSWAP_COOLDOWN_ROUNDS;
+    }
+
+    void markSwapped(Client@ client) {
+        this.swappedRound[uint(client.playerNum)] = caRound.numRounds;
     }
 
     bool isNewcomer(Client@ client) {
@@ -45,10 +56,15 @@ class TeamManager {
     // a player joined a team from spectator (or the slot changed hands)
     void resetNewcomer(Client@ client) {
         this.roundsPlayed[uint(client.playerNum)] = 0;
+        this.swappedRound[uint(client.playerNum)] = -AUTOSWAP_COOLDOWN_ROUNDS;
     }
 
-    // after a full balance: nobody counts as a newcomer any more
+    // after a full balance: nobody counts as a newcomer any more, and swap cooldowns end
+    // (numRounds restarts at a new game)
     void settleAll() {
+        for (uint i = 0; i < this.swappedRound.length(); i++) {
+            this.swappedRound[i] = -AUTOSWAP_COOLDOWN_ROUNDS;
+        }
         for (int t = TEAM_ALPHA; t <= TEAM_BETA; t++) {
             Team@ team = @G_GetTeam(t);
             for (int j = 0; @team.ent(j) != null; j++) {

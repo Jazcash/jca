@@ -59,6 +59,11 @@ const double AUTOBALANCE_TIE_POINTS = 4.0;      // splits this close count as eq
 const double AUTOBALANCE_MIN_GAIN_POINTS = 5.0; // don't move anyone for less improvement than this
 const uint AUTOBALANCE_MAX_MOVABLE = 10;        // search limit (2^10 splits)
 
+// Lopsided games: one settled pair may swap teams (see balanceNewcomers).
+const double AUTOSWAP_TRIGGER_POINTS = 60.0; // 80% - 20% or worse
+const double AUTOSWAP_TARGET_POINTS = 20.0;  // only if it gets to 60% - 40% or better
+const int AUTOSWAP_COOLDOWN_ROUNDS = 10;     // a swapped player isn't swapped again for this many rounds
+
 class PlayerRating {
     String steamId;
     String name;
@@ -573,6 +578,11 @@ class RatingSystem {
     // together for the whole game. Picks the fairest split reachable that way, preferring
     // fewer moves when the win chances are within AUTOBALANCE_TIE_POINTS, and only moves
     // anyone if that's at least AUTOBALANCE_MIN_GAIN_POINTS fairer than now.
+    //
+    // Last resort for lopsided games: if one team is AUTOSWAP_TRIGGER_POINTS or more
+    // favoured (80%) and moving newcomers can't get it within AUTOSWAP_TARGET_POINTS (60%),
+    // one pair of players may also swap teams (on top of any newcomer moves), as long as
+    // that gets it within 60% and neither was swapped in the last AUTOSWAP_COOLDOWN_ROUNDS.
     int balanceNewcomers(const String &in reason) {
         array<Client@> clients;
         array<double> mus;
@@ -601,21 +611,28 @@ class RatingSystem {
 
         uint n = clients.length();
         uint k = movable.length();
-        if (n < 2 || n > 32 || k == 0) {
+        if (n < 2 || n > 32) {
             return 0;
         }
 
-        double currentGap = -1;
-        double bestGap = -1;
-        int bestMoves = 0;
-        uint bestMask = currentMask;
+        array<bool> swappable(n);
+        for (uint i = 0; i < n; i++) {
+            swappable[i] = teamManager.canSwap(clients[i]);
+        }
+
+        double currentGap = this.splitGap(mus, sigmaSqs, currentMask);
+        bool trySwaps = currentGap >= AUTOSWAP_TRIGGER_POINTS;
+
+        // best split from newcomer moves alone, and best that also swaps one pair
+        double bestGap = -1, swapGap = -1;
+        int bestMoves = 0, swapMoves = 0;
+        uint bestMask = currentMask, swapMask = currentMask;
+        int swapA = -1, swapB = -1;
         for (uint flip = 0; flip < (uint(1) << k); flip++) {
             uint mask = currentMask;
-            int moves = 0;
             for (uint b = 0; b < k; b++) {
                 if ((flip & (uint(1) << b)) != 0) {
                     mask ^= uint(1) << movable[b];
-                    moves++;
                 }
             }
 
@@ -635,24 +652,95 @@ class RatingSystem {
                 continue; // sizes must stay within one
             }
 
+            int moves = this.bitCount(mask ^ currentMask);
             double gap = abs(this.winChance(muA, sA, muB, sB) - 0.5) * 200.0; // percentage points
-            if (flip == 0) {
-                currentGap = gap;
-            }
             if (bestGap < 0 || gap < bestGap - AUTOBALANCE_TIE_POINTS
                 || (gap < bestGap + AUTOBALANCE_TIE_POINTS && moves < bestMoves)) {
                 bestGap = gap;
                 bestMoves = moves;
                 bestMask = mask;
             }
+
+            if (!trySwaps) {
+                continue;
+            }
+            for (uint i = 0; i < n; i++) {
+                if (!swappable[i] || (mask & (uint(1) << i)) == 0) {
+                    continue; // i: on alpha in this split
+                }
+                for (uint j = 0; j < n; j++) {
+                    if (!swappable[j] || (mask & (uint(1) << j)) != 0) {
+                        continue; // j: on beta in this split
+                    }
+                    uint m = mask ^ (uint(1) << i) ^ (uint(1) << j);
+                    double g = abs(this.winChance(muA - mus[i] + mus[j], sA - sigmaSqs[i] + sigmaSqs[j],
+                        muB - mus[j] + mus[i], sB - sigmaSqs[j] + sigmaSqs[i]) - 0.5) * 200.0;
+                    int mv = this.bitCount(m ^ currentMask);
+                    if (mv == 0) {
+                        continue;
+                    }
+                    if (swapGap < 0 || g < swapGap - AUTOBALANCE_TIE_POINTS
+                        || (g < swapGap + AUTOBALANCE_TIE_POINTS && mv < swapMoves)) {
+                        swapGap = g;
+                        swapMoves = mv;
+                        swapMask = m;
+                        swapA = int(i);
+                        swapB = int(j);
+                    }
+                }
+            }
         }
 
-        if (bestMask == currentMask || bestGap < 0
-            || (currentGap >= 0 && bestGap > currentGap - AUTOBALANCE_MIN_GAIN_POINTS)) {
+        String why = reason;
+        if (trySwaps && bestGap > AUTOSWAP_TARGET_POINTS && swapGap >= 0 && swapGap <= AUTOSWAP_TARGET_POINTS) {
+            bestGap = swapGap;
+            bestMask = swapMask;
+            // the swapped pair may have been newcomers moving anyway; only settled players
+            // who changed team get the cooldown and the mention
+            String names = "";
+            for (uint i = 0; i < n; i++) {
+                bool movedNow = ((swapMask ^ currentMask) & (uint(1) << i)) != 0;
+                if (movedNow && !teamManager.isNewcomer(clients[i])) {
+                    teamManager.markSwapped(clients[i]);
+                    names += (names.empty() ? "" : S_COLOR_WHITE + " and ") + clients[i].name;
+                }
+            }
+            if (!names.empty()) {
+                why += names + S_COLOR_WHITE + " swapped teams. ";
+            }
+        }
+
+        if (bestMask == currentMask || bestGap < 0 || bestGap > currentGap - AUTOBALANCE_MIN_GAIN_POINTS) {
             return 0;
         }
 
-        return this.applySplit(clients, mus, bestMask, true, reason);
+        return this.applySplit(clients, mus, bestMask, true, why);
+    }
+
+    int bitCount(uint x) {
+        int c = 0;
+        for (; x != 0; x &= x - 1) {
+            c++;
+        }
+        return c;
+    }
+
+    // Win chance gap in percentage points for a split (bit i set = clients[i] on alpha).
+    double splitGap(array<double>@ mus, array<double>@ sigmaSqs, uint mask) {
+        double muA = 0, muB = 0, sA = 0, sB = 0;
+        for (uint i = 0; i < mus.length(); i++) {
+            if ((mask & (uint(1) << i)) != 0) {
+                muA += mus[i];
+                sA += sigmaSqs[i];
+            } else {
+                muB += mus[i];
+                sB += sigmaSqs[i];
+            }
+        }
+        if (sA <= 0 || sB <= 0) {
+            return 100;
+        }
+        return abs(this.winChance(muA, sA, muB, sB) - 0.5) * 200.0;
     }
 
     // Called at the start of each round's countdown, before everyone is respawned:
