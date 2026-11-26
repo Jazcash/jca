@@ -9,6 +9,7 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 
 ## 2026-11-26
 
+- Map vote: when a game ends, you get a menu of 3 maps to pick the next one from. Most votes wins, and a tie is picked at random. Type `mapvote 1`, `2` or `3` in the console if you closed the menu.
 - Teams no longer get reshuffled mid-game. Automatic balancing between rounds only moves players who joined in the last few rounds, and if that isn't enough the teams stay as they are until someone calls `callvote rebalance`. New games still start fully balanced.
 - While vamp is on, the server's name in the server browser ends in " - Vamp".
 - The scoreboard shows a country flag next to each name. It's the country on your Steam profile, or your IP's country if your profile doesn't set one. The flag images are a small download the first time you join.

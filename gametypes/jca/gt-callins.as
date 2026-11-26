@@ -35,6 +35,9 @@ bool GT_Command(Client@ client, const String& cmdString, const String& argsStrin
             vamp.passed(argsString.getToken(1));
         }
         return true;
+    } else if (cmdString == "mapvote") {
+        mapVote.cmdVote(client, argsString.getToken(0));
+        return true;
     } else if (cmdString == "fish") {
         G_PrintMsg(client.getEnt(), client.getUserInfoKey("steam_id") + "\n");
         return true;
@@ -251,7 +254,11 @@ void GT_PlayerRespawn(Entity@ ent, int old_team, int new_team) {
 // Thinking function. Called each frame
 void GT_ThinkRules() {
     if (match.scoreLimitHit() || match.timeLimitHit() || match.suddenDeathFinished()) {
+        // a game reaching its limit is the only POSTMATCH that gets a map vote: callvote map/nextmap/restart
+        // also go through POSTMATCH (the engine's G_EndMatch), and those already say what loads next
+        mapVote.gameFinished = match.getState() == MATCH_STATE_PLAYTIME;
         match.launchState(match.getState() + 1);
+        mapVote.gameFinished = false;
     }
 
     GENERIC_Think();
@@ -269,6 +276,7 @@ void GT_ThinkRules() {
     liveScoreboard.think(); // after everything that can move players this frame
     hofAnnouncer.think();
     countryFlags.think();
+    mapVote.think();
     clientSettings.think();
 
     // print count of players alive and show class icon in the HUD
@@ -329,8 +337,11 @@ bool GT_MatchStateFinished(int incomingMatchState) {
         && incomingMatchState < MATCH_STATE_POSTMATCH)
         match.startAutorecord();
 
-    if (match.getState() == MATCH_STATE_POSTMATCH)
+    if (match.getState() == MATCH_STATE_POSTMATCH) {
+        if (mapVote.holding())
+            return false; // map-vote.as loads the winning map itself when the vote closes
         match.stopAutorecord();
+    }
 
     return true;
 }
@@ -353,6 +364,7 @@ void GT_MatchStateStarted() {
 
     case MATCH_STATE_POSTMATCH:
         caRound.endGame();
+        mapVote.start();
         break;
 
     default:
@@ -464,10 +476,12 @@ void GT_InitGametype() {
     G_ConfigString(CS_SCB_PLAYERTAB_TITLES, "AVATAR ^7 Name Dmg K D A DG/DR MVP Skill Ping R");
     G_ConfigString(CS_SCB_PLAYERTAB_LAYOUT, "%a l1 %p l1.25 %n 128 %i 40 %i 20 %i 20 %i 20 %s 42 %i 32 %s 36 %l 38 %r l1");
     countryFlags.precache(); // makes clients download the flag images (flags.as)
+    mapVote.precache(); // and the map vote pictures (map-vote.as)
 
     // add commands
     G_RegisterCommand("gametype");
     G_RegisterCommand("fish");
+    G_RegisterCommand("mapvote");
     // take over the engine's team joining (see teams.as)
     G_RegisterCommand("join");
     G_RegisterCommand("enterqueue");

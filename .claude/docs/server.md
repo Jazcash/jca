@@ -75,7 +75,7 @@ All of them are in git under `server/` and deployed with `scripts/deploy-config.
 
 There's no compiler outside the game. Before deploying, run `scripts/compile-check.sh` (working tree) or `scripts/compile-check.sh <commit>`, outside the sandbox. It starts a private server with its own HOME on port 44490 for ~20s, prints the script compiler's output (`ERROR: jca/<file>.as <line>:<col>: ...` on failure, `Gametype 'Jaz's Clan Arena' initialized` on success) and exits 1 if the build failed. It only proves the scripts compile; behaviour still needs reasoning or a test with a client.
 
-The live server owns 44400 and 44444, so never use those. For changes to how paks are delivered to clients (pure list, HTTP downloads), also test end to end with a real client on a throwaway server before going live: the flags pak locked everyone out once (see the flags notes in [../CLAUDE.md](../CLAUDE.md)).
+The live server owns 44400 and 44444, so never use those. For changes to how paks are delivered to clients (pure list, HTTP downloads), also test end to end with a real client on a throwaway server before going live: the flags pak locked everyone out once (see the flags notes in [../CLAUDE.md](../CLAUDE.md)). The same goes for `jca_mapshots_v1.pk3` (map vote pictures), delivered the same way.
 
 ## Data files: handle with care
 
