@@ -1,4 +1,4 @@
-// Builds assets/jca_flags_v1.pk3: one square PNG per country at gfx/flags/<cc>.png.
+// Builds assets/jca_flags_v2.pk3: one square PNG per country at gfx/flags/<cc>.png.
 //
 //   scripts/build-flags.sh
 //
@@ -8,7 +8,7 @@
 // lines its centre up with the name text.
 // Flags come from the flag-icons npm package (MIT, https://github.com/lipis/flag-icons).
 // The gametype puts the pak on the pure list at map load (flags.as precache), so clients download it.
-// If the flags change, bump v1 in the name (and PAK_NAME in build-flags.sh) so clients don't keep a
+// If the flags change, bump the version in the name (and PAK_NAME in build-flags.sh) so clients don't keep a
 // stale copy.
 
 const fs = require("fs");

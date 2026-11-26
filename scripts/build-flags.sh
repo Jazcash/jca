@@ -3,7 +3,7 @@
 # Needs node and network access for npm. Deploy the result with scripts/deploy.sh.
 set -euo pipefail
 
-PAK_NAME=jca_flags_v1.pk3
+PAK_NAME=jca_flags_v2.pk3
 repo="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/jca-flags.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT

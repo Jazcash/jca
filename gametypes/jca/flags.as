@@ -6,7 +6,7 @@
 // player joins: the site picks up the join line from the stats event log. Lines are
 // "<steam_id> <cc>", where cc is a lowercase ISO 3166-1 alpha-2 code.
 //
-// The images are gfx/flags/<cc>.png in assets/jca_flags_v1.pk3 (scripts/build-flags.sh). precache()
+// The images are gfx/flags/<cc>.png in assets/jca_flags_v2.pk3 (scripts/build-flags.sh). precache()
 // puts that pak on the pure list at map load with G_PureFile, the way a map's own pak gets there, so
 // clients download it on connect. The pak's name deliberately has no "pure" suffix: that would make it
 // pure for as long as the file exists, and only a server restart would take it off the list again.
