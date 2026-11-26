@@ -261,6 +261,7 @@ void GT_ThinkRules() {
     spectatorVoteFilter.think(); // after teamManager, which may move spectators onto a team
     syncMapPool();
     vamp.think();
+    serverTitle.think();
     liveScoreboard.think(); // after everything that can move players this frame
     hofAnnouncer.think();
     countryFlags.think();
@@ -415,6 +416,7 @@ void GT_InitGametype() {
     caTimelimit1v1 = g_ca_timelimit1v1.integer;
 
     syncMapPool();
+    serverTitle.think();
 
     ratings.load();
 

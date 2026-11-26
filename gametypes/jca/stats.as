@@ -277,7 +277,6 @@ class StatsLogger {
 
         Cvar mapname("mapname", "", 0);
         Cvar port("sv_port", "", 0);
-        Cvar hostname("sv_hostname", "", 0);
 
         this.mapName = mapname.string;
         this.matchId = statsNow() + "-" + port.string + "-" + this.mapName;
@@ -285,7 +284,7 @@ class StatsLogger {
         this.loggedRounds = 0;
         this.roundCancelled();
 
-        this.write(this.header("match_start") + ",\"server\":" + jsonString(hostname.string.removeColorTokens()) + "}");
+        this.write(this.header("match_start") + ",\"server\":" + jsonString(serverTitle.baseName().removeColorTokens()) + "}");
     }
 
     // completed = reached postmatch normally (not aborted, restarted or map changed)
