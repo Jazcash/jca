@@ -1,19 +1,26 @@
 #!/usr/bin/env bash
-# Rebuild assets/$PAK_NAME: a small JPG per rotation map at gfx/jca/maps/<map>.jpg, for the
-# end-of-game map vote menu (gametypes/jca/map-vote.as).
+# Rebuild assets/$PAK_NAME, everything the end-of-game map vote (gametypes/jca/map-vote.as)
+# needs on clients:
+#   - ui/porkui/jca_mapvote_v$PAGE_VERSION.rml: the vote page, from ui/jca_mapvote.rml
+#   - gfx/jca/maps/<map>.jpg: a picture per rotation map
 #
-#   scripts/build-mapshots.sh
+#   scripts/build-mapvote-pak.sh
 #
 # The images are the maps' own levelshots, taken from the paks in the live server's basewf (stock
 # and custom), resized. A client only has a levelshot for a map it has downloaded, so the vote menu
 # can't rely on those; this pak is on the pure list (map-vote.as precache), so everyone gets it.
-# Maps with no levelshot in any pak are skipped (the menu shows just the name for those).
-# Rerun when g_maplist (server/install/basewf/server.cfg) gains a map, and bump the version in
-# PAK_NAME (and MAPSHOTS_PAK in map-vote.as's comment) so clients don't keep a stale copy.
+# Maps with no levelshot in any pak are skipped (the page shows a blank box for those).
+# Rerun when g_maplist (server/install/basewf/server.cfg) gains a map or the page changes, and bump
+# VERSION: clients keep stale copies of a pak name they've seen and cache pages by name. VERSION
+# names both the pak and the page, and must match MAPVOTE_PAGE in map-vote.as. Never reuse a
+# version, and never put "pure" in the name (see the flags notes in .claude/CLAUDE.md).
+# Earlier names, all retired: jca_mapshots_v1.pk3 and jca_mapshots_v2.pk3 (pictures only, test server).
 # Needs node and network access for npm. Deploy the result with scripts/deploy.sh.
 set -euo pipefail
 
-PAK_NAME=jca_mapshots_v2.pk3
+VERSION=1
+PAK_NAME=jca_mapvote_v$VERSION.pk3
+PAGE_VERSION=$VERSION
 W=512
 H=288
 repo="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
@@ -23,7 +30,8 @@ tmp=$(mktemp -d "${TMPDIR:-/tmp}/jca-mapshots.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 
 (cd "$tmp" && npm init -y >/dev/null && npm i --no-audit --no-fund --silent sharp@0.34)
-mkdir -p "$tmp/src" "$tmp/pak/gfx/jca/maps"
+mkdir -p "$tmp/src" "$tmp/pak/gfx/jca/maps" "$tmp/pak/ui/porkui"
+cp "$repo/ui/jca_mapvote.rml" "$tmp/pak/ui/porkui/jca_mapvote_v$PAGE_VERSION.rml"
 
 # pull levelshots/<map>.{jpg,png,tga} out of whichever pak has it (case-insensitive)
 python3 - "$basewf" "$tmp/src" $maplist <<'PY'

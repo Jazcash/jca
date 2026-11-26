@@ -1,0 +1,121 @@
+<!--
+JCA end-of-game map vote page. It lives in the vote pak as ui/porkui/jca_mapvote_v<N>.rml
+(scripts/build-mapvote-pak.sh) and the server opens it with the "meop" game command
+(gametypes/jca/map-vote.as showMenu):
+
+    meop jca_mapvote_v<N> <map1> <pic1> <map2> <pic2> <map3> <pic3>
+
+cgame turns that into "menu_open jca_mapvote_v<N> param1 <map1> param2 <pic1> ...", so the page
+reads its maps from the URL parameters. <picN> is 1 when gfx/jca/maps/<mapN>.jpg is in the pak.
+Clicking a map sends "mapvote <n>" to the server and closes the page; Esc closes it without voting.
+
+The client caches pages by name, so any change to this file needs a new <N> (PAGE_VERSION in the
+build script, MAPVOTE_PAGE in map-vote.as) and with it a new pak name.
+It deliberately has no template: porkui_ingame (template_ingame.rml) is what draws the stock
+menu's box, so this page is just the maps on a transparent full-screen body.
+-->
+<rml>
+<head>
+	<title>mapvote</title>
+	<link rel="stylesheet" type="text/css" href="css/html4.rcss" />
+	<link rel="stylesheet" type="text/css" href="css/base.rcss" />
+	<style>
+		#mv {
+			position: absolute;
+			top: 28%;
+			width: 100%;
+			text-align: center;
+		}
+		#mv-title {
+			display: inline-block;
+			padding: 6dp 18dp;
+			margin-bottom: 14dp;
+			font-size: 24dp;
+			background: #101018c8;
+			darken-font-effect: shadow;
+			darken-offset: 1dp 1dp;
+			darken-color: black;
+		}
+		.mv-map {
+			display: inline-block;
+			width: 320dp;
+			margin: 0 10dp;
+			padding: 6dp;
+			background: #101018d8;
+			border: 2dp #ffffff30;
+			font-size: 18dp;
+			color: #ffffff;
+		}
+		.mv-map:hover {
+			background: #3c2f66e8;
+			border: 2dp #ffffffd0;
+		}
+		.mv-pic {
+			display: block;
+			width: 320dp;
+			height: 180dp;
+		}
+		.mv-nopic {
+			display: block;
+			width: 320dp;
+			height: 180dp;
+			background: #00000080;
+		}
+		.mv-name {
+			display: block;
+			padding-top: 6dp;
+			darken-font-effect: shadow;
+			darken-offset: 1dp 1dp;
+			darken-color: black;
+		}
+		#mv-hint {
+			margin-top: 10dp;
+			font-size: 13dp;
+			color: #ffffffb0;
+			darken-font-effect: shadow;
+			darken-offset: 1dp 1dp;
+			darken-color: black;
+		}
+	</style>
+	<script>
+		void onMapVoteShow( Element @body, Event @ev )
+		{
+			const Dictionary @dict = body.ownerDocument.URL.getParameters();
+			String rml = '';
+			for( int i = 0; i < 3; i++ ) {
+				String @map = null;
+				String @pic = null;
+				dict.get( 'param' + ( 2 * i + 1 ), @map );
+				dict.get( 'param' + ( 2 * i + 2 ), @pic );
+				if( @map == null || map.empty() ) {
+					break;
+				}
+				rml += '<div class="mv-map" choice="' + ( i + 1 ) + '" onclick="$onMapVoteClick">';
+				if( @pic != null && pic == '1' ) {
+					rml += '<img class="mv-pic" src="/gfx/jca/maps/' + map + '.jpg" />';
+				} else {
+					rml += '<div class="mv-nopic"></div>';
+				}
+				rml += '<div class="mv-name">' + map + '</div></div>';
+			}
+			body.getElementById( 'mv-maps' ).setInnerRML( rml );
+		}
+
+		void onMapVoteClick( Element @self, Event @ev )
+		{
+			String choice = self.getAttr( 'choice', '' );
+			window.close();
+			if( !choice.empty() ) {
+				game.execAppend( 'cmd mapvote ' + choice + '\n' );
+			}
+		}
+	</script>
+</head>
+<body onshow="$onMapVoteShow">
+	<div id="mv">
+		<div id="mv-title">Vote for the next map</div>
+		<div id="mv-maps"></div>
+		<div id="mv-hint">Click a map to vote. Esc closes this, and mapvote 1, 2 or 3 in the console still votes.</div>
+	</div>
+</body>
+</rml>

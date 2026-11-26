@@ -2,18 +2,16 @@
 // the current one) are offered to everyone on the server. The most votes wins, a tie goes to a
 // random one of the tied maps, and no votes at all to a random one of the three.
 //
-// The menu is the stock in-game "custom" menu that the client opens on the "mecu" game command
-// (cgame CG_SC_MenuCustom -> ui/porkui/custom.rml, also used by stock bomb/ctftactics). Clicking a
-// button sends "mapvote <n>", which reaches GT_Command. custom.rml writes the button labels into
-// the page as raw RML, so a label can hold any markup: that is how the maps are shown side by side
-// with pictures (pictureRow). The label is double-quoted on the way through, so the markup must
-// only use single quotes. If the pictures ever break a client's menu, `g_jca_mapvote_images 0`
-// (rcon, live) sends plain stacked names.
-//
-// The pictures are gfx/jca/maps/<map>.jpg in assets/jca_mapshots_v2.pk3 (scripts/build-mapshots.sh),
-// put on the pure list at map load like the flags pak (flags.as has the rules: no "pure" in the
-// name, bump the version when the contents change). A client only has a map's own levelshot if it
-// has downloaded that map, which is why we ship our own copies.
+// The menu is our own UI page, ui/porkui/jca_mapvote_v<N>.rml (source ui/jca_mapvote.rml), opened
+// with the "meop" game command (cgame CG_SC_MenuOpen -> menu_open). It's just the three maps with
+// pictures, without the stock menu's box. Clicking one sends "mapvote <n>", which reaches
+// GT_Command; `mapvote` alone reopens the page. The page and the pictures (gfx/jca/maps/<map>.jpg)
+// are in assets/jca_mapvote_v<N>.pk3 (scripts/build-mapvote-pak.sh), put on the pure list at map
+// load like the flags pak (flags.as has the rules: no "pure" in the name, a new version whenever the
+// contents change; clients also cache pages by name, so MAPVOTE_PAGE must change with it). We ship
+// our own pictures because a client only has a map's levelshot if it has downloaded that map.
+// If the page ever misbehaves, `g_jca_mapvote_page 0` (rcon, live) falls back to the stock custom
+// menu ("mecu", cgame CG_SC_MenuCustom -> ui/porkui/custom.rml) with plain stacked map names.
 //
 // The script can't set the engine's next map (level.forcemap), so when the vote closes it runs
 // "gamemap <winner>" itself, the same command the engine's G_ExitLevel uses. Until then
@@ -25,15 +23,11 @@
 
 Cvar g_jca_mapvote("g_jca_mapvote", "1", 0);               // 0 turns the vote off
 Cvar g_jca_mapvote_time("g_jca_mapvote_time", "15", 0);    // seconds the vote stays open
-Cvar g_jca_mapvote_images("g_jca_mapvote_images", "1", 0); // 0 sends names without pictures
+Cvar g_jca_mapvote_page("g_jca_mapvote_page", "1", 0); // 0 uses the stock menu with plain names
 
 const uint MAPVOTE_CHOICES = 3;
 const uint MAPVOTE_RESULT_MS = 2000; // the result is shown this long before the map loads
-const String MAPVOTE_TITLE = "Vote for the next map";
-// longest picture-row label (pictureRow): 1024 minus the rest of the client's menu_open line, with margin
-const uint MAPVOTE_MAX_LABEL = 920;
-const uint MAPVOTE_ROW_W = 840; // dp: three buttons of 256 + 2*4 padding + 2*4 margin = 816, plus slack
-// (the stock button style's 8dp padding made 264dp-wide ones wrap the third map onto a second line)
+const String MAPVOTE_PAGE = "jca_mapvote_v1"; // the page in the pak, VERSION in scripts/build-mapvote-pak.sh
 
 class MapVote {
     array<String> choices;
@@ -47,7 +41,7 @@ class MapVote {
 
     // call from GT_InitGametype: G_PureFile only works while the map is loading
     void precache() {
-        String probe = "gfx/jca/maps/wfca1.jpg"; // any file in the pak
+        String probe = "ui/porkui/" + MAPVOTE_PAGE + ".rml"; // any file in the pak
         if (G_FileExists(probe)) {
             G_PureFile(probe);
         }
@@ -130,49 +124,20 @@ class MapVote {
     }
 
     void showMenu(Client@ client) {
-        String row = g_jca_mapvote_images.integer != 0 ? this.pictureRow() : "";
-        if (!row.empty()) {
-            client.execGameCommand("mecu \"" + MAPVOTE_TITLE + "\" \"" + row + "\" \"\"");
-            return;
-        }
-        // plain names, one button each, stacked
-        String cmd = "mecu \"" + MAPVOTE_TITLE + "\"";
-        for (uint i = 0; i < this.choices.length(); i++) {
-            cmd += " \"" + this.choices[i] + "\" \"mapvote " + (i + 1) + "\"";
+        String cmd;
+        if (g_jca_mapvote_page.integer != 0) {
+            cmd = "meop " + MAPVOTE_PAGE;
+            for (uint i = 0; i < this.choices.length(); i++) {
+                String m = this.choices[i];
+                cmd += " \"" + m + "\" " + (G_FileExists("gfx/jca/maps/" + m + ".jpg") ? "1" : "0");
+            }
+        } else {
+            cmd = "mecu \"Vote for the next map\"";
+            for (uint i = 0; i < this.choices.length(); i++) {
+                cmd += " \"" + this.choices[i] + "\" \"mapvote " + (i + 1) + "\"";
+            }
         }
         client.execGameCommand(cmd);
-    }
-
-    // The maps side by side with their pictures, as the label of a single menu entry, or "" if it
-    // won't fit. custom.rml makes every entry a full-width block button (60% of the 360dp menu, so
-    // stacked), and we only control what goes inside it. So the label closes that button straight
-    // away (leaving it as a "Click a map" line, whose empty command just closes the menu), adds a
-    // row of our own buttons with the same command/onclick attributes custom.rml gives its own, and
-    // opens a hidden button for custom.rml's closing </button>. A second close() from the click
-    // bubbling to an outer element is harmless (it just hides the UI again).
-    // The menu frame is a fixed 360dp wide (ingame.rcss #modal-frame) and #menu-ingame clips its
-    // overflow, so the row is wider than the frame, centred with a negative margin, and escapes the
-    // clipping with libRocket's `clip:none` (inherited, so it covers the buttons too). Its own dark
-    // background keeps the names readable where it hangs over the game. The whole client-side
-    // "menu_open custom title ... btn1 \"<label>\" cmd1 \"\"" line must fit MAX_STRING_CHARS (1024):
-    // CG_SC_MenuCustom cuts it off silently, hence the terse markup and the length check.
-    String pictureRow() {
-        String row = "Click a map to vote</button><div style='text-align:center;clip:none;width:"
-            + MAPVOTE_ROW_W + "dp;margin-left:-" + (MAPVOTE_ROW_W - 360) / 2 + "dp;background-color:#101018e0;padding:6dp 0;'>";
-        for (uint i = 0; i < this.choices.length(); i++) {
-            String m = this.choices[i];
-            String pic = "gfx/jca/maps/" + m + ".jpg";
-            row += "<button command='cmd mapvote " + (i + 1) + "' onclick='$onCustomClick'"
-                + " style='display:inline-block;width:256dp;padding:4dp;margin:0 4dp;'>"
-                + (G_FileExists(pic) ? "<img src='/" + pic + "' style='width:250dp;height:140dp;'/>"
-                                     : "<div style='height:140dp;'></div>")
-                + "<br/>" + m + "</button>";
-        }
-        row += "</div><button style='display:none;'>";
-        if (row.length() > MAPVOTE_MAX_LABEL) {
-            return "";
-        }
-        return row;
     }
 
     int count(int choice) {
