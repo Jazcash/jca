@@ -4,10 +4,11 @@
     scripts/rcon.py <command ...>   run a console command, print the reply
     scripts/rcon.py who             list connected humans and say whether a restart is OK
 
-The password is read from ~/warfork/server/basewf/server.cfg (rcon_password) and never
-printed. `who` exits 0 when the server is empty or the only human is Jazcash (restart
-OK under the rules in .claude/CLAUDE.md), 1 when anyone else is connected, 2 when the
-server didn't answer.
+The password is read from ~/warfork/server/basewf/server-secrets.cfg (rcon_password; not
+in git, server.cfg execs it), falling back to server.cfg, and is never printed. `who`
+exits 0 when the server is empty or the only human is Jazcash (restart OK under the
+rules in .claude/CLAUDE.md), 1 when anyone else is connected, 2 when the server didn't
+answer.
 """
 import pathlib
 import re
@@ -15,7 +16,8 @@ import socket
 import sys
 
 SERVER = ("127.0.0.1", 44400)
-CFG = pathlib.Path.home() / "warfork/server/basewf/server.cfg"
+CFG_DIR = pathlib.Path.home() / "warfork/server/basewf"
+CFGS = [CFG_DIR / "server-secrets.cfg", CFG_DIR / "server.cfg"]
 JAZCASH_STEAM_ID = "76561197998402796"
 
 # one row of the engine's `status` (SV_Status_f in source/server/sv_ccmds.c):
@@ -24,7 +26,8 @@ ROW = re.compile(r"^\s*(\d+)\s+(-?\d+)\s+(\S+)\s(.*?)\s+(\d+)\s+(-?\d+)\s+(\S+)\
 
 
 def rcon(command: str) -> str:
-    password = re.search(r'rcon_password\s+"([^"]*)"', CFG.read_text()).group(1)
+    password = next(m.group(1) for cfg in CFGS if cfg.exists()
+                    for m in [re.search(r'rcon_password\s+"([^"]*)"', cfg.read_text())] if m)
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.settimeout(2)
     sock.sendto(b"\xff\xff\xff\xffrcon " + password.encode() + b" " + command.encode(), SERVER)

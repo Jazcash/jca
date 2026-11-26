@@ -1,2 +1,3 @@
 /test.as
-todo.txt
+todo.txt# server secrets (rcon_password, password) live only on the server, never in git
+server-secrets.cfg

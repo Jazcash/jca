@@ -1,0 +1,17 @@
+[Unit]
+Description=Warfork Dedicated Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/warfork/server
+ExecStartPre=/home/ubuntu/warfork/steamcmd/steamcmd.sh +@sSteamCmdForcePlatformType linux +force_install_dir /home/ubuntu/warfork/server +login anonymous +app_update 1136510 +quit
+ExecStart=/home/ubuntu/warfork/server/wf_server.x86_64 +exec server.cfg
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target
