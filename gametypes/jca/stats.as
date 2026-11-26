@@ -19,6 +19,8 @@
 //   join:        id, name, ip ("addr:port" as the engine reports it), clan, model, skin, color, hand
 //                (on every enterGame, i.e. each map load too; used for smurf detection)
 //   leave:       id (on disconnect)
+//   cvars:       id, cvars {name: value} (client settings, once per connection; see client-settings.as.
+//                Cvars the client reported as empty or missing are left out)
 
 const String STATS_FILE = "stats/jca-events.jsonl";
 const int STATS_VERSION = 1;
@@ -458,6 +460,14 @@ class StatsLogger {
             + ",\"color\":" + jsonString(client.getUserInfoKey("color"))
             + ",\"hand\":" + jsonString(client.getUserInfoKey("hand"))
             + "}");
+    }
+
+    void clientSettings(const String &in id, const array<String> &in names, const array<String> &in values) {
+        String cvars = "";
+        for (uint i = 0; i < names.length(); i++) {
+            cvars += (cvars.empty() ? "" : ",") + jsonString(names[i]) + ":" + jsonString(values[i]);
+        }
+        this.write(this.header("cvars") + ",\"id\":" + jsonString(id) + ",\"cvars\":{" + cvars + "}}");
     }
 
     void playerDisconnected(Client@ client) {

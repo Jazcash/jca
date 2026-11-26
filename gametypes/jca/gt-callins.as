@@ -15,6 +15,7 @@ bool GT_Command(Client@ client, const String& cmdString, const String& argsStrin
         G_PrintMsg(client.getEnt(), response);
         return true;
     } else if (cmdString == "cvarinfo") {
+        clientSettings.response(client, argsString);
         GENERIC_CheatVarResponse(client, cmdString, argsString, argc);
         return true;
     } else if (cmdString.tolower() == "join" || cmdString.tolower() == "enterqueue") {
@@ -135,10 +136,12 @@ void GT_ScoreEvent(Client@ client, const String& score_event, const String& args
     } else if (score_event == "enterGame") {
         showWelcome(client);
         statsLog.playerJoined(client);
+        clientSettings.start(client);
     } else if (score_event == "connect" || score_event == "disconnect") {
         if (score_event == "disconnect") {
             statsLog.playerLeft(client); // before assists.reset, it reads their assists
             statsLog.playerDisconnected(client);
+            clientSettings.reset(client);
         }
         if (@client != null) {
             teamManager.clientChanged(client);
@@ -266,6 +269,7 @@ void GT_ThinkRules() {
     liveScoreboard.think(); // after everything that can move players this frame
     hofAnnouncer.think();
     countryFlags.think();
+    clientSettings.think();
 
     // print count of players alive and show class icon in the HUD
 

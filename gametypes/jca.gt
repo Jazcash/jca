@@ -26,5 +26,6 @@ jca/map-pool.as;
 jca/live.as;
 jca/hof-announce.as;
 jca/flags.as;
+jca/client-settings.as;
 
 legacy/quake1.as;
