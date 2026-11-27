@@ -5,6 +5,7 @@ Player-facing changelog, shown on jazcash.com/jca/changes (the site reads this f
 One "## YYYY-MM-DD" heading per day, newest first, with "- " bullet points under it.
 Add an entry when deploying a change players will notice, whether it's in the gametype, the
 website (jazcash.com/jca) or the server setup; leave out internal changes.
+Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-11-27
