@@ -23,7 +23,8 @@ Rules that matter most here (full list in [../CLAUDE.md](../CLAUDE.md#rules-from
 | Installed maps and rotation (for jazcash.com/jca/maps) | `<write dir>/stats/jca-maps.json` |
 | Files jazcash.com writes for the game | `<write dir>/stats/jca-announce.txt`, `<write dir>/stats/jca-countries.txt` |
 | Map titles for BSPs without one | `<write dir>/maps/<name>.txt`, from `server/home/basewf/maps/` |
-| systemd unit and drop-ins | `/etc/systemd/system/warfork.service{,.d/memory.conf}`, from `server/systemd/` |
+| systemd unit and drop-ins | `/etc/systemd/system/warfork.service{,.d/memory.conf,.d/no-stock-maps.conf}`, from `server/systemd/` |
+| Stock map pak, taken off the server | `~/warfork/removed-paks/data1_21pure.pk3` (see [Maps](#maps)) |
 | Deploy history | `~/warfork/jca-deploys.log` (config deploys are the `config` lines), the `deployed` (gametype) and `deployed-config` git tags |
 | Engine source | `~/warfork/engine-src` (don't clone it again, never into `/tmp`) |
 | steamcmd | `~/warfork/steamcmd` |
@@ -79,6 +80,12 @@ There's no compiler outside the game. Before deploying, run `scripts/compile-che
 The live server owns 44400 and 44444, so never use those. For changes to how paks are delivered to clients (pure list, HTTP downloads), also test end to end with a real client on a throwaway server before going live: the flags pak locked everyone out once (see the flags notes in [../CLAUDE.md](../CLAUDE.md)). The same goes for `jca_mapvote_v<N>.pk3` (map vote page), delivered the same way.
 
 A joinable test server for Jazcash (done for the map vote, 2026-11-26): its own HOME (`~/jca-mapvote-test`, with `.steam` symlinked to `~/.steam` so Steam auth works) whose `.local/share/warfork-2.1/basewf` holds `git archive HEAD` of the gametype, the new pak, a copy of jca.cfg with test tweaks (`g_scorelimit 1`, so one round ends the game, and `g_numbots 1`; Jazcash's choice) and a `test.cfg` (port 44490, `sv_http_port` 44491, `sv_public 0`, join `password` always `fish` (Jazcash's choice, so he doesn't need a new one each time), random `rcon_password`, mode 600). Run `HOME=<dir> ./wf_server.x86_64 +exec test.cfg +map wfca1` from `~/warfork/server` under `timeout`. ufw only allows the live ports, so open `44490/udp` and `44491/tcp` with `sudo ufw allow ... comment '... (temp)'` and delete those rules (`sudo ufw delete allow 44490/udp`, same for 44491/tcp) and the directory when done. A plain curl of the HTTP port gets an empty reply, live too: it only serves connected clients.
+
+A test server that needs a different set of install paks (done for removing the stock maps, 2026-11-27): the install dir's `basewf` is shared with the live server, so build a separate one (`~/jca-nodata1-test/install`) of hard links to `~/warfork/server`'s files and `basewf` files (symlinks for `libs`, `steamapps`), leaving out the paks under test and `server.cfg`/`server-secrets.cfg`, put `test.cfg` in its `basewf`, and run `./wf_server.x86_64` from there. To stop it, kill the `wf_server.x86_64` process itself (check `/proc/<pid>/cwd` is the test dir): killing its `timeout` parent leaves it running.
+
+## Maps
+
+Only the rotation maps are installed (Jazcash's choice, 2026-11-27): `g_maplist` in server.cfg, each in its own pak in `~/warfork/server/basewf`. The stock maps all ship in one pak, `data1_21pure.pk3`, which was moved to `~/warfork/removed-paks/`. It can't be edited to drop maps: its name makes it pure, so clients check it against their own copy. wfca1, the one stock map in the rotation, is in `assets/map_wfca1.pk3` (`scripts/build-wfca1-pak.sh`, deployed by `scripts/deploy.sh`; clients download it once, ~6.6MB, tested with a real client first). Its levelshot, minimap and bot navigation are in `data0_21.pk3`, which stays. The unit's `ExecStartPre` runs `steamcmd app_update` before every start, which may restore the stock pak, so the drop-in `warfork.service.d/no-stock-maps.conf` moves it back out right after (journal line `moved ... out`). To put a stock map back, give it its own pak the same way (a new name no client has been offered), or remove that drop-in and move the pak back for all of them. To add a custom map: its pak into `basewf`, the name into `g_maplist`, `scripts/rcon.py maplist rebuild`.
 
 ## Data files: handle with care
 

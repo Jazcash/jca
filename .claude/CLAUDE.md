@@ -109,8 +109,8 @@ server/           The live server's config files, deployed by scripts/deploy-con
 assets/           Paks the server needs, deployed to ~/warfork/server/basewf by scripts/deploy.sh.
                   jca_flags_v2.pk3: flag images (scripts/build-flags.sh builds it)
                   jca_mapvote_v3.pk3: map vote page (scripts/build-mapvote-pak.sh builds it)
-                  map_wfca1.pk3: the stock map wfca1 on its own (scripts/build-wfca1-pak.sh), so the stock
-                  map pak data1_21pure.pk3 can come off the server (in progress 2026-11-27, see the script)
+                  map_wfca1.pk3: the stock map wfca1 on its own (scripts/build-wfca1-pak.sh), because the stock
+                  map pak data1_21pure.pk3 is off the server: only rotation maps are installed (docs/server.md#maps)
   generic/, shared/, legacy/
                   Stock Warfork scripts, copied here for reference and IDE type resolution.
                   The live server loads its own copies from the game's pk3s, so editing these

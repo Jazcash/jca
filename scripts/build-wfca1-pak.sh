@@ -5,7 +5,7 @@
 #
 # The stock maps all ship in one pak, data1_21pure.pk3. On 2026-11-27 Jazcash had every map that isn't
 # in the rotation taken off the server, so that pak was moved out of the server's basewf (to
-# ~/warfork/removed-paks/, see .claude/docs/server.md) and wfca1, the only rotation map in it, was
+# ~/warfork/removed-paks/, see .claude/docs/server.md#maps) and wfca1, the only rotation map in it, was
 # given this pak of its own. The pak can't just be edited instead: its name makes it pure, so clients
 # check it against their own copy and a changed one locks everyone out (see the flags notes in
 # .claude/CLAUDE.md). Only maps/wfca1.bsp moves: its levelshot, minimap and bot navigation are in
