@@ -91,6 +91,8 @@ The rotation maps are installed (Jazcash's choice, 2026-11-27), plus the texture
 
 `maplist rebuild` hang (2026-11-27, 22:29 UTC): with the 76 new paks copied into `basewf` while the server was up, `scripts/rcon.py maplist rebuild` froze the live server with 12 players on (all threads in futex waits, no CPU, no log output, no rcon) until `systemctl restart warfork`. The restart loaded the paks fine. Rcon commands sent right after it in the same second also never arrived. So for new paks, restart instead (when empty or with Jazcash's OK).
 
+Map titles must fit in 64 bytes together with the map name: the gametype's `ML_GetMapByNum` (`asFunc_ML_GetMapByNum` in the engine's `g_ascript.cpp`) passes a `MAX_QPATH` buffer for `"<name>\0<title>"` and doesn't check the returned size, so a longer pair comes back as garbage. befca1_beta_056's BSP title ("This map is beta don't spread, copy or change it!") did that and put control characters into `stats/jca-maps.json`, which jazcash.com then can't parse (it falls back to scanning the paks and server.cfg, so the page still worked). Hence `maps/befca1_beta_056.txt`. Titles from `maps/*.txt` only reach the engine's map list at a restart (or `maplist rebuild`).
+
 ## Data files: handle with care
 
 - `stats/jca-events.jsonl`: append-only, live player data, the source of everything on jazcash.com. Never truncate or rewrite it. If you change the line format, bump `STATS_VERSION` in stats.as and update `~/jazcash.com/server/utils/jca/ingest.ts`.

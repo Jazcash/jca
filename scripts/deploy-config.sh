@@ -169,7 +169,7 @@ for f in "${changed[@]}" "${removed[@]}"; do
         server/systemd/*) systemd_changed=1; note "systemd unit/drop-in: takes effect at the next restart (daemon-reload done)" ;;
         server/install/basewf/server.cfg) note "server.cfg: runs only at startup, so it takes effect at the next restart; most cvars can be set now with scripts/rcon.py <cvar> <value>" ;;
         */gametypes/*.cfg) note "gametype config: takes effect at the next map load" ;;
-        */maps/*.txt) note "map titles: run 'scripts/rcon.py maplist rebuild' (safe, nobody is interrupted)" ;;
+        */maps/*.txt) note "map titles: at the next restart, or 'scripts/rcon.py maplist rebuild' (it once hung the live server with new paks on disk, see docs/server.md#maps)" ;;
         *) note "$f: check when the server reads it" ;;
     esac
 done

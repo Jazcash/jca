@@ -126,5 +126,5 @@ git tag -f "$TAG" "$commit" >/dev/null
 echo "$(date '+%Y-%m-%d %H:%M:%S') $short $(git log -1 --format=%s "$commit")" >>"$LOG"
 echo "Deployed $short. It takes effect at the next map change (no restart needed)."
 if [ ${#new_paks[@]} -gt 0 ]; then
-    echo "New pak(s) ${new_paks[*]}: run 'maplist rebuild' over rcon before that map change so the server loads them."
+    echo "New pak(s) ${new_paks[*]}: they load at the next restart (or 'maplist rebuild' over rcon, which once hung the live server with new paks on disk: see docs/server.md#maps)."
 fi
