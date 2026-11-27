@@ -7,6 +7,10 @@ Add an entry when deploying a change players will notice, whether it's in the ga
 website (jazcash.com/jca) or the server setup; leave out internal changes.
 -->
 
+## 2026-11-27
+
+- Unrated rounds on the website now say why they weren't rated: vamp was on, the favourite (90%+) won as expected, or a team had fewer than 2 players.
+
 ## 2026-11-26
 
 - Map vote: a few seconds after a game ends, you get a menu of 3 maps to pick the next one from, with live vote bars. Most votes wins, and a tie is picked at random. Type `mapvote 1`, `2` or `3` in the console if you closed the menu.
