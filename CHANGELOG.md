@@ -10,6 +10,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 
 ## 2026-11-27
 
+- 56 new maps are in the rotation, which is now 69 maps, including longestyard, q3shw14, overkill, furiousheights, rustgrad, poundtown, goldleaf and more. See the [Maps page](/jca/maps) for the full list. Many are Quake 3 maps that use Quake 3 textures, so if one looks like it has missing textures, let Jazcash know.
 - The rating message you get after each rated round now shows the change to one decimal place, e.g. `Rating: 71 (+0.3)`, so small changes no longer show as +0.
 - In a 1v1, the uneven-teams chat message no longer tells you to type `callvote rebalance`, since it can't change anything there.
 - The server now only has the maps in its rotation. The stock Warfork maps that weren't in it (CTF, bomb, duel and so on) are gone, so the Maps page lists just the 13 that get played. If you've never played wfca1 here before, it's a small one-time download (about 7MB).
