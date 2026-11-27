@@ -109,6 +109,8 @@ server/           The live server's config files, deployed by scripts/deploy-con
 assets/           Paks the server needs, deployed to ~/warfork/server/basewf by scripts/deploy.sh.
                   jca_flags_v2.pk3: flag images (scripts/build-flags.sh builds it)
                   jca_mapvote_v3.pk3: map vote page (scripts/build-mapvote-pak.sh builds it)
+                  map_wfca1.pk3: the stock map wfca1 on its own (scripts/build-wfca1-pak.sh), so the stock
+                  map pak data1_21pure.pk3 can come off the server (in progress 2026-11-27, see the script)
   generic/, shared/, legacy/
                   Stock Warfork scripts, copied here for reference and IDE type resolution.
                   The live server loads its own copies from the game's pk3s, so editing these
@@ -123,6 +125,7 @@ scripts/
   rcon.py           rcon to the live server; `rcon.py who` says whether a restart is OK
   build-flags.sh    Builds assets/jca_flags_v*.pk3
   build-mapvote-pak.sh Builds assets/jca_mapvote_v*.pk3 (the vote page)
+  build-wfca1-pak.sh Builds assets/map_wfca1.pk3 from the stock map pak
 .claude/
   CLAUDE.md         This file: rules, system overview, gametype internals
   docs/server.md    Server operations: paths, service, configs, rcon, deploys, data files
