@@ -102,9 +102,25 @@ class RatingSystem {
     }
 
     int displayValue(PlayerRating@ r) {
+        return rint(this.exactDisplayValue(r));
+    }
+
+    // displayValue before rounding, for showing a round's change to one decimal place.
+    double exactDisplayValue(PlayerRating@ r) {
         double conservative = r.mu - RATING_CONSERVATIVE_SIGMAS * r.sigma;
         double newPlayer = this.baseline - RATING_CONSERVATIVE_SIGMAS * RATING_SIGMA;
-        return rint((conservative - newPlayer) * RATING_DISPLAY_SCALE);
+        return (conservative - newPlayer) * RATING_DISPLAY_SCALE;
+    }
+
+    // A rating change as "+0.3" / "-1.2" (always signed, one decimal place).
+    String formatChange(double change) {
+        int tenths = rint(change * 10.0);
+        String sign = "+";
+        if (tenths < 0) {
+            sign = "-";
+            tenths = -tenths;
+        }
+        return sign + (tenths / 10) + "." + (tenths % 10);
     }
 
     // Best skill estimate for a client; unrated clients count as average.
@@ -528,7 +544,7 @@ class RatingSystem {
                 continue;
             }
 
-            int before = this.displayValue(r);
+            double before = this.exactDisplayValue(r);
             double sigmaSq = r.sigma * r.sigma + RATING_TAU * RATING_TAU;
             double share = sigmaSq / teamSigmaSq[p.team];
 
@@ -540,9 +556,11 @@ class RatingSystem {
             r.sigma = sqrt(sigmaSq * shrink);
             r.rounds++;
 
-            int change = this.displayValue(r) - before;
+            // The change is shown to one decimal place, from the unrounded values, so a small move
+            // reads "+0.3" rather than "+0" (or a misleading "+1" when it just crosses a .5).
+            double change = this.exactDisplayValue(r) - before;
             if (@p.client != null && this.steamIdOf(p.client) == r.steamId) {
-                G_PrintMsg(p.client.getEnt(), "Rating: " + this.displayValue(r) + " (" + (change >= 0 ? "+" : "") + change + ")\n");
+                G_PrintMsg(p.client.getEnt(), "Rating: " + this.displayValue(r) + " (" + this.formatChange(change) + ")\n");
             }
         }
 
