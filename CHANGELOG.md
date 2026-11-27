@@ -9,6 +9,7 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 
 ## 2026-11-27
 
+- New [Maps page](https://jazcash.com/jca/maps) on the website: every map on the server, its name, whether it's in the rotation, and how popular it is in the end-of-game map vote (the share of votes it gets when it's one of the choices).
 - Unrated rounds on the website now say why they weren't rated: vamp was on, the favourite (90%+) won as expected, or a team had fewer than 2 players.
 
 ## 2026-11-26
