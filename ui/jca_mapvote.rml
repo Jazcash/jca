@@ -41,6 +41,13 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 			margin-bottom: 12dp;
 			font-size: 24dp;
 		}
+		#mv-notice {
+			display: block;
+			width: 1000dp;
+			margin: 0 auto 12dp auto;
+			font-size: 15dp;
+			color: #e0b030;
+		}
 		.mv-map {
 			display: inline-block;
 			width: 320dp;
@@ -189,6 +196,7 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 	<div id="mv">
 		<div id="mv-panel">
 			<div id="mv-title">Vote for the next map</div>
+			<div id="mv-notice">70 new maps have been added to the server, some will be good, some will be ass. Unpopular maps will eventually be removed from the pool.</div>
 			<div id="mv-maps"></div>
 			<div id="mv-hint">Click a map to vote (click another to change it). Esc closes this; mapvote 1, 2 or 3 in the console also votes.</div>
 		</div>

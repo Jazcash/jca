@@ -10,10 +10,11 @@
 # again, and if the contents differ it fails the pure check and can't connect; it also caches pages
 # by name. VERSION must match MAPVOTE_PAGE in map-vote.as. Deploy the result with scripts/deploy.sh.
 # Retired names (all only ever offered on the test server): jca_mapshots_v1.pk3, jca_mapshots_v2.pk3,
-# jca_mapvote_v1.pk3, jca_mapvote_v2.pk3 (those had our own map pictures in them).
+# jca_mapvote_v1.pk3, jca_mapvote_v2.pk3 (those had our own map pictures in them). v3 was live from
+# 2026-11-26; v4 (2026-11-27) adds the new-maps notice under the title.
 set -euo pipefail
 
-VERSION=3
+VERSION=4
 PAK_NAME=jca_mapvote_v$VERSION.pk3
 repo="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 
