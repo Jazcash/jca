@@ -9,6 +9,7 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 
 ## 2026-11-27
 
+- In a 1v1, the uneven-teams chat message no longer tells you to type `callvote rebalance`, since it can't change anything there.
 - The server now only has the maps in its rotation. The stock Warfork maps that weren't in it (CTF, bomb, duel and so on) are gone, so the Maps page lists just the 13 that get played. If you've never played wfca1 here before, it's a small one-time download (about 7MB).
 - New [Maps page](https://jazcash.com/jca/maps) on the website: every map on the server, its name, whether it's in the rotation, and how popular it is in the end-of-game map vote (the share of votes it gets when it's one of the choices).
 - Unrated rounds on the website now say why they weren't rated: vamp was on, the favourite (90%+) won as expected, or a team had fewer than 2 players.

@@ -51,7 +51,7 @@ const double RATING_E = 2.718281828459045; // the script API has pow() but no ex
 // rebalance. Mid-game, so teams stay the same for the whole game, the automatic balance
 // only moves newcomers: players who joined from spectator less than
 // AUTOBALANCE_NEWCOMER_ROUNDS rounds ago (see TeamManager). If moving them can't help,
-// the teams stay as they are and chat suggests callvote rebalance.
+// the teams stay as they are and chat suggests callvote rebalance (except in a 1v1).
 Cvar g_jca_autobalance = Cvar("g_jca_autobalance", "30", 0);
 
 const int AUTOBALANCE_NEWCOMER_ROUNDS = 3;
@@ -762,9 +762,15 @@ class RatingSystem {
             if (this.balanceNewcomers(reason) > 0) {
                 return;
             }
-            G_PrintMsg(null, G_GetTeam(favoured).name + S_COLOR_WHITE + " is " + S_COLOR_YELLOW + percent + "%"
-                + S_COLOR_WHITE + " favoured. Type " + S_COLOR_YELLOW + "callvote rebalance" + S_COLOR_WHITE
-                + " to rebalance the teams.\n");
+            // In a 1v1 a rebalance can't change anything, so don't suggest it.
+            if (G_GetTeam(TEAM_ALPHA).numPlayers <= 1 && G_GetTeam(TEAM_BETA).numPlayers <= 1) {
+                G_PrintMsg(null, G_GetTeam(favoured).name + S_COLOR_WHITE + " is " + S_COLOR_YELLOW + percent + "%"
+                    + S_COLOR_WHITE + " favoured\n");
+            } else {
+                G_PrintMsg(null, G_GetTeam(favoured).name + S_COLOR_WHITE + " is " + S_COLOR_YELLOW + percent + "%"
+                    + S_COLOR_WHITE + " favoured. Type " + S_COLOR_YELLOW + "callvote rebalance" + S_COLOR_WHITE
+                    + " to rebalance the teams.\n");
+            }
             return;
         }
 
