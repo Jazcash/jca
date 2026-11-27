@@ -255,8 +255,10 @@ class MapVote {
         this.open = false;
         int best = -1;
         array<uint> tied;
+        array<int> counts;
         for (uint i = 0; i < this.choices.length(); i++) {
             int c = this.count(int(i));
+            counts.insertLast(c);
             if (c > best) {
                 best = c;
                 tied.resize(0);
@@ -268,6 +270,7 @@ class MapVote {
         this.winner = this.choices[tied[uint(rand()) % tied.length()]];
         String how = best == 0 ? " (no votes, picked at random)"
             : tied.length() > 1 ? " (tie, picked at random)" : "";
+        statsLog.mapVoted(this.choices, counts, voters, this.winner); // for jazcash.com/jca/maps popularity
         G_PrintMsg(null, "^7Next map: ^3" + this.winner + "^7" + how + "\n");
         G_CenterPrintMsg(null, "Next map: ^3" + this.winner);
         this.done = true;

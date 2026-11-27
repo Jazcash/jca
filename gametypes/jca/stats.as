@@ -470,6 +470,19 @@ class StatsLogger {
         this.write(this.header("cvars") + ",\"id\":" + jsonString(id) + ",\"cvars\":{" + cvars + "}}");
     }
 
+    // End-of-game map vote result (map-vote.as), for map popularity on jazcash.com/jca/maps: the maps
+    // offered, the votes each got when it closed, how many humans could vote, and the map it picked.
+    void mapVoted(const array<String> &in choices, const array<int> &in votes, int voters, const String &in winner) {
+        String c = "";
+        String v = "";
+        for (uint i = 0; i < choices.length(); i++) {
+            c += (i > 0 ? "," : "") + jsonString(choices[i]);
+            v += (i > 0 ? "," : "") + votes[i];
+        }
+        this.write(this.header("mapvote") + ",\"choices\":[" + c + "],\"votes\":[" + v + "],\"voters\":" + voters
+            + ",\"winner\":" + jsonString(winner) + "}");
+    }
+
     void playerDisconnected(Client@ client) {
         String id = this.steamIdOf(client);
         if (id.empty()) {

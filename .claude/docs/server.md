@@ -20,6 +20,7 @@ Rules that matter most here (full list in [../CLAUDE.md](../CLAUDE.md#rules-from
 | Ratings | `<write dir>/ratings/jca.txt` |
 | Stats event log | `<write dir>/stats/jca-events.jsonl` |
 | Live scoreboard | `<write dir>/stats/jca-live.json` |
+| Installed maps and rotation (for jazcash.com/jca/maps) | `<write dir>/stats/jca-maps.json` |
 | Files jazcash.com writes for the game | `<write dir>/stats/jca-announce.txt`, `<write dir>/stats/jca-countries.txt` |
 | Map titles for BSPs without one | `<write dir>/maps/<name>.txt`, from `server/home/basewf/maps/` |
 | systemd unit and drop-ins | `/etc/systemd/system/warfork.service{,.d/memory.conf}`, from `server/systemd/` |
