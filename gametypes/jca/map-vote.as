@@ -30,7 +30,7 @@ Cvar g_jca_mapvote_page("g_jca_mapvote_page", "1", 0); // 0 uses the stock menu 
 
 const uint MAPVOTE_CHOICES = 3;
 const uint MAPVOTE_RESULT_MS = 2000; // the result is shown this long before the map loads
-const String MAPVOTE_PAGE = "jca_mapvote_v4"; // the page in the pak, VERSION in scripts/build-mapvote-pak.sh
+const String MAPVOTE_PAGE = "jca_mapvote_v5"; // the page in the pak, VERSION in scripts/build-mapvote-pak.sh
 
 // Live tally for the page's vote bars: "<votes 1> <votes 2> <votes 3> <voters>", or "" when no vote
 // is on. CS_GENERAL and +1 are the alive counts (GT_ThinkRules). The UI script has no name for
@@ -211,7 +211,8 @@ class MapVote {
         int prev = this.votes[client.playerNum];
         this.votes[client.playerNum] = n - 1;
         if (prev != n - 1) {
-            G_PrintMsg(null, client.name + "^7 voted for ^3" + this.choices[n - 1] + "\n");
+            // votes are secret: nobody is told who voted for what, only the totals
+            client.printMessage("You voted for ^3" + this.choices[n - 1] + "\n");
             if (g_jca_mapvote_page.integer == 0) {
                 G_CenterPrintMsg(null, this.tally()); // the page shows bars instead
             }

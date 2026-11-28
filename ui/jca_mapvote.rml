@@ -14,6 +14,13 @@ name for the gametype configstrings (CS_GENERAL), hence passing the index.
 Clicking a map sends "mapvote <n>" and highlights it; the page stays open (to watch the bars)
 until Esc or the map change.
 
+Chat: an open UI page takes every key (key_dest key_menu), so the player's chat binds don't run.
+The page catches Enter/T (messagemode) and Y (messagemode2), the default chat binds (the UI script
+can't read binds), and runs that command: the client switches to key_message, but the page stays
+drawn (the UI keeps drawing while menuVisible). Sending or cancelling the message drops the client to
+key_game, so the poll then runs "menu_force 1; menu_force 0", which hands the keys back to the open
+page (showUI(true) without pushing a page) and unforces it again.
+
 The client caches pages by name, so any change to this file needs a new <N> (VERSION in the
 build script, MAPVOTE_PAGE in map-vote.as) and with it a new pak name.
 It deliberately has no template: porkui_ingame (template_ingame.rml) is what draws the stock
@@ -103,6 +110,8 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 		int mvCs = -1;
 		int mvTimer = -1;
 		int mvChoices = 0;
+		int mvChat = 0; // 0 not chatting, 1 messagemode sent, 2 message line seen open
+		uint mvChatAt = 0;
 
 		void onMapVoteShow( Element @body, Event @ev )
 		{
@@ -128,8 +137,9 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 			String @cs = null;
 			dict.get( 'param4', @cs );
 			mvCs = ( @cs != null && !cs.empty() ) ? cs.toInt() : -1;
+			mvChat = 0;
 			mapVoteUpdate();
-			if( mvTimer == -1 && mvCs >= 0 ) {
+			if( mvTimer == -1 ) {
 				mvTimer = window.setInterval( mapVotePoll, 200 );
 			}
 		}
@@ -145,7 +155,47 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 		bool mapVotePoll()
 		{
 			mapVoteUpdate();
+			mapVoteChatCheck();
 			return true;
+		}
+
+		// Enter/T: chat, Y: team chat, with the page left open (see the top of this file)
+		void onMapVoteKeydown( Element @self, Event @ev )
+		{
+			int key = ev.getParameter( 'key_identifier', 0 );
+			String cmd = '';
+			if( key == 72 || key == 61 || key == 31 ) { // KI_RETURN, KI_NUMPADENTER, KI_T
+				cmd = 'messagemode';
+			} else if( key == 36 ) { // KI_Y
+				cmd = 'messagemode2';
+			}
+			if( cmd.empty() || mvChat != 0 ) {
+				return;
+			}
+			mvChat = 1;
+			mvChatAt = window.time;
+			game.execAppend( cmd + '\n' );
+		}
+
+		// once the message line closes again, give the keys back to this page
+		void mapVoteChatCheck()
+		{
+			if( mvChat == 0 ) {
+				return;
+			}
+			bool chatting = game.cvar( 'con_messageMode' ).toInt() != 0;
+			if( mvChat == 1 ) {
+				if( chatting ) {
+					mvChat = 2;
+				} else if( window.time - mvChatAt > 2000 ) {
+					mvChat = 0; // it never opened (e.g. a demo); nothing to give back
+				}
+				return;
+			}
+			if( !chatting ) {
+				mvChat = 0;
+				game.execAppend( 'menu_force 1\nmenu_force 0\n' );
+			}
 		}
 
 		// tally: "<votes1> <votes2> <votes3> <voters>"; bars are each map's share of the voters
@@ -192,13 +242,13 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 		}
 	</script>
 </head>
-<body onshow="$onMapVoteShow" onhide="$onMapVoteHide">
+<body onshow="$onMapVoteShow" onhide="$onMapVoteHide" onkeydown="$onMapVoteKeydown">
 	<div id="mv">
 		<div id="mv-panel">
 			<div id="mv-title">Vote for the next map</div>
 			<div id="mv-notice">70 new maps have been added to the server, some will be good, some will be ass. Unpopular maps will eventually be removed from the pool.</div>
 			<div id="mv-maps"></div>
-			<div id="mv-hint">Click a map to vote (click another to change it). Esc closes this; mapvote 1, 2 or 3 in the console also votes.</div>
+			<div id="mv-hint">Click a map to vote (click another to change it). Enter or T to chat, Y for team chat. Esc closes this; mapvote 1, 2 or 3 in the console also votes.</div>
 		</div>
 	</div>
 </body>

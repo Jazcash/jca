@@ -16,6 +16,8 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 - Fixed teammates killing each other by spawning inside one another at the start of a round, which happened on maps with cramped spawns. Each player now gets their own spawn point on their team's side, and anyone who still gets telefragged during the countdown is respawned.
 - Callvotes only count towards map popularity on the [Maps page](/jca/maps) when at least 3 people voted in them, so one or two players can't sway it by passing `callvote map` or `callvote nextmap` over and over.
 - campgrounds is back in the rotation, now that teammates no longer spawn on top of each other.
+- Map votes are now secret: chat no longer says who voted for which map, only the vote bars show the totals.
+- You can chat while the map vote screen is open: press Enter or T to chat (Y for team chat), and the vote screen stays up.
 
 ## 2026-11-27
 
