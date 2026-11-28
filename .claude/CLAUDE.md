@@ -19,7 +19,7 @@ The usual flow for a gametype change: edit, `scripts/compile-check.sh` ([docs/se
 
 ## The whole system at a glance
 
-One small VPS (1.9GB RAM) runs everything:
+One small VPS (OVH, 4 vCPU, 3.8GB RAM, 80GB disk) runs everything:
 
 ```
  Warfork dedicated server (systemd: warfork.service, UDP 44400, HTTP downloads 44444)
