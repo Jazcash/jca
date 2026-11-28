@@ -93,7 +93,8 @@ gametypes/
     welcome.as      showWelcome: one-line welcome shown to each player on "enterGame" (every map load)
     vamp.as         VampMode: callvote vamp lifesteal, unrated while on
     server-title.as ServerTitle: sv_hostname = g_jca_hostname (+ " - Vamp" while vamp is on)
-    map-pool.as     syncMapPool: keeps g_map_pool (callvote map / servermaplist) equal to g_maplist, and writes
+    map-pool.as     syncMapPool: keeps g_map_pool (callvote map / servermaplist, only used while g_enforce_map_pool is 1;
+                    it's 0 since 2026-11-28, so any installed map is votable) equal to g_maplist, and writes
                     stats/jca-maps.json (every installed map from ML_GetMapByNum, plus the g_maplist rotation) at
                     map load and when g_maplist changes, for jazcash.com/jca/maps (server/utils/jca/maps.ts there).
                     The script API has map names only, no titles (ML_GetMapByNum's AS wrapper drops the
