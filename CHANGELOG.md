@@ -10,6 +10,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 
 ## 2026-11-28
 
+- When a round comes down to a 1v1, chat now says how much health the winner had left, e.g. "Bob survived with 70HP", coloured red, orange, yellow or green from low to high.
 - `callvote map` now works for any map on the server, not just the ones in the rotation. The [Maps page](/jca/maps) lists them all.
 - oxodm14_130 (Furious Heights at 130% scale) is now in the rotation.
 - New [Hall of Fame](/jca/hall-of-fame) awards: Best LG, RL, EB, GL, PG, RG, MG and GB (highest accuracy, once you've fired that weapon in 100 rounds), Most Playtime, Best Clutch (the biggest round you won as the last one alive on your team, 1v2 or more), Longest Win Streak, Highest Damage in a Round, Most Damage Overall and Most 2-for-1s Overall (Electrobolt shots that kill 2 or more enemies at once). Best Clutch and 2-for-1s only count rounds from today on. Most Mid-air Rockets is now called Most Mid-air Rockets Overall, since it's a lifetime total.

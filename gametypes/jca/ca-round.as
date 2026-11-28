@@ -10,6 +10,7 @@ class cCARound {
     int timelimit;
     int alpha_oneVS;
     int beta_oneVS;
+    bool reached1v1; // both teams were down to one alive player at some point this round
 
     cCARound() {
         this.state = CA_ROUNDSTATE_NONE;
@@ -22,6 +23,7 @@ class cCARound {
         @this.betaSpawn = null;
         this.alpha_oneVS = 0;
         this.beta_oneVS = 0;
+        this.reached1v1 = false;
     }
 
     ~cCARound() { }
@@ -153,6 +155,7 @@ class cCARound {
 	
             this.alpha_oneVS = 0;
             this.beta_oneVS = 0;
+            this.reached1v1 = false;
 
             ratings.roundCancelled();
             statsLog.roundCancelled();
@@ -200,6 +203,7 @@ class cCARound {
             this.countDown = 0;
             this.timelimit = 0;
             this.minuteLeft = 0;
+            this.announce1v1Survivor();
             break;
 
         case CA_ROUNDSTATE_POSTROUND: {
@@ -385,6 +389,10 @@ class cCARound {
             Team@ team;
             int count;
 
+            if (!this.reached1v1 && this.aliveCount(TEAM_ALPHA) == 1 && this.aliveCount(TEAM_BETA) == 1) {
+                this.reached1v1 = true;
+            }
+
             for (int i = TEAM_ALPHA; i < GS_MAX_TEAMS; i++) {
                 @team = @G_GetTeam(i);
                 count = 0;
@@ -402,6 +410,65 @@ class cCARound {
                 }
             }
         }
+    }
+
+    int aliveCount(int teamNum) {
+        Team@ team = @G_GetTeam(teamNum);
+        int count = 0;
+        for (int j = 0; @team.ent(j) != null; j++) {
+            if (!team.ent(j).isGhosting()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    // A round that came down to a 1v1 and has just been won: tell everyone how much
+    // health the winner had left, e.g. "Bob survived with 70HP" (number coloured by health).
+    void announce1v1Survivor() {
+        if (!this.reached1v1) {
+            return;
+        }
+
+        Entity@ survivor = null;
+        int alive = 0;
+        for (int i = TEAM_ALPHA; i < GS_MAX_TEAMS; i++) {
+            Team@ team = @G_GetTeam(i);
+            for (int j = 0; @team.ent(j) != null; j++) {
+                Entity@ ent = @team.ent(j);
+                if (!ent.isGhosting()) {
+                    alive++;
+                    @survivor = @ent;
+                }
+            }
+        }
+
+        // nobody left (both died) or both still up (1v1 time limit): no winner to report
+        if (alive != 1 || @survivor.client == null) {
+            return;
+        }
+
+        // round up like the HUD does, so a survivor on 0.5 health shows 1, not 0
+        int hp = int(survivor.health);
+        if (survivor.health > hp) {
+            hp++;
+        }
+        if (hp < 1) {
+            hp = 1;
+        }
+
+        String colour;
+        if (hp <= 75) {
+            colour = S_COLOR_RED;
+        } else if (hp <= 150) {
+            colour = S_COLOR_ORANGE;
+        } else if (hp <= 225) {
+            colour = S_COLOR_YELLOW;
+        } else {
+            colour = S_COLOR_GREEN; // also above 300 (vamp)
+        }
+
+        G_PrintMsg(null, survivor.client.name + S_COLOR_WHITE + " survived with " + colour + hp + S_COLOR_WHITE + "HP\n");
     }
 
     void playerKilled(Entity@ target, Entity@ attacker, Entity@ inflictor) {
