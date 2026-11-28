@@ -10,6 +10,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 
 ## 2026-11-28
 
+- The server's machine has been upgraded from 2 CPU cores, 2GB of RAM and 500Mbit/s bandwidth to 4 cores, 4GB of RAM and 1Gbit/s. Running low on memory could make the server stutter for a moment and drop players' packets, which may have been some of the lag people reported, and the game server is now also kept from ever being swapped out of memory.
 - Fixed teammates killing each other by spawning inside one another at the start of a round, which happened on maps with cramped spawns. Each player now gets their own spawn point on their team's side, and anyone who still gets telefragged during the countdown is respawned.
 - Callvotes only count towards map popularity on the [Maps page](/jca/maps) when at least 3 people voted in them, so one or two players can't sway it by passing `callvote map` or `callvote nextmap` over and over.
 - campgrounds has been removed from the server. The Quake 3 Campgrounds remake, #q3dm6, is still in the rotation.
