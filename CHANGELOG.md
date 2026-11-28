@@ -20,6 +20,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 - campgrounds is back in the rotation, now that teammates no longer spawn on top of each other.
 - Map votes are now secret: chat no longer says who voted for which map, only the vote bars show the totals.
 - You can chat while the map vote screen is open: press Enter or T to chat (Y for team chat), and the vote screen stays up.
+- Map popularity on the [Maps page](/jca/maps) is now evened out for maps with few votes: every map starts at the average and needs several votes to move far from it, so a map offered once or twice no longer shows 0% or 100%.
 
 ## 2026-11-27
 
