@@ -81,7 +81,10 @@ gametypes/
     stats-carry.as  StatsCarry: keeps kills/deaths/damage across the engine's stat wipes
     stats.as        StatsLogger: per-round/match stats, join/leave session lines (IP, userinfo), cvars lines (for
                     jazcash.com's smurf detection) and mapvote lines (map popularity) appended as JSON lines to stats/jca-events.jsonl
-                    (consumed by ~/jazcash.com, see server/utils/jca/ingest.ts there)
+                    (consumed by ~/jazcash.com, see server/utils/jca/ingest.ts there). Round player fields for the Hall of
+                    Fame: ks/ksw (fastest kill), air (Air Rocket! awards), cv (clutch size: enemies alive when they became
+                    their team's last one alive, tracked by clutchCheck on every kill and every ROUND frame) and eb2
+                    (Electrobolt shots killing 2+ enemies: EB kills by one player in the same frame, since EB pierces)
     utils.as        Warmup/countdown setup, formatFloat
     join-rules.as   SpawnGhosting (countdown ghost move), PingLimit (g_jca_maxping), HandicapBlock
     spawn-spread.as SpawnSpread: own spawn spot per player at the countdown, revives countdown telefrags

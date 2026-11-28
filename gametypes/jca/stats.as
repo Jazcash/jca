@@ -13,7 +13,10 @@
 //                           ks, ksw (only if they killed someone while alive: their fastest horizontal
 //                           speed in UPS at a kill this round, and that kill's weapon key, "" if none),
 //                           air (only if > 0: the engine's "Air Rocket!" awards, i.e. direct rocket kills
-//                           on an enemy at least 64 units off the ground)
+//                           on an enemy at least 64 units off the ground),
+//                           cv (only on a clutch: how many enemies were alive when they became the last
+//                           one alive on their team, so 3 = a 1v3), eb2 (only if > 0: Electrobolt shots that
+//                           killed 2+ enemies at once, "2-for-1s"). Optional fields, so STATS_VERSION stays 1
 //   match_end:   map, completed, scoreAlpha, scoreBeta, rounds,
 //                players[]: id, name, team (everyone on alpha/beta at the end)
 //   join:        id, name, ip ("addr:port" as the engine reports it), clan, model, skin, color, hand
@@ -114,6 +117,10 @@ class RoundPlayerStats {
     int fastestKill;       // UPS, 0 if no kill while alive
     int fastestKillWeapon; // weapon index, -1 for non-weapon kills
     int airRockets;
+    int clutchVs;    // enemies alive when they became their team's last player alive, 0 if never
+    int ebMulti;     // Electrobolt shots that killed 2+ enemies
+    uint ebShotTime; // levelTime of their last Electrobolt kill (one shot's kills all land in one frame)
+    int ebShotKills; // kills by that shot
 
     bool rated;
     double mu0, sigma0, mu1, sigma1;
@@ -122,7 +129,8 @@ class RoundPlayerStats {
         this.kills = this.deaths = this.assists = this.assistsAtStart = 0;
         this.damageGiven = this.damageReceived = 0;
         this.dead = this.alive = this.finalized = this.rated = false;
-        this.fastestKill = this.airRockets = 0;
+        this.fastestKill = this.airRockets = this.clutchVs = this.ebMulti = this.ebShotKills = 0;
+        this.ebShotTime = 0;
         this.fastestKillWeapon = -1;
         this.mu0 = this.sigma0 = this.mu1 = this.sigma1 = 0;
         for (int w = 0; w < STATS_WEAPONS; w++) {
@@ -216,6 +224,9 @@ class RoundPlayerStats {
         }
         if (this.airRockets > 0) {
             j += ",\"air\":" + this.airRockets;
+        }
+        if (this.ebMulti > 0) {
+            j += ",\"eb2\":" + this.ebMulti;
         }
 
         return j;
@@ -415,6 +426,18 @@ class StatsLogger {
         if (w >= 0) {
             killer.weaponKills[w]++;
         }
+        // Electrobolt goes through players, so one shot can kill several: they all die in the same frame
+        if (w == 7) {
+            if (killer.ebShotKills > 0 && killer.ebShotTime == levelTime) {
+                killer.ebShotKills++;
+                if (killer.ebShotKills == 2) {
+                    killer.ebMulti++;
+                }
+            } else {
+                killer.ebShotTime = levelTime;
+                killer.ebShotKills = 1;
+            }
+        }
         if (@victim != null) {
             int64 n = 0;
             killer.victims.get(victim.steamId, n);
@@ -429,6 +452,45 @@ class StatsLogger {
             if (ups > killer.fastestKill) {
                 killer.fastestKill = ups;
                 killer.fastestKillWeapon = w;
+            }
+        }
+    }
+
+    // Notes how many enemies were left when a player became the last one alive on their team, for the
+    // Hall of Fame's Best Clutch. Called on every kill (with the victim, who isn't ghosting yet) and every
+    // frame of the round (for disconnects and team switches).
+    void clutchCheck(Entity@ dying) {
+        if (this.players.length() == 0) {
+            return;
+        }
+        array<int> alive(GS_MAX_TEAMS);
+        array<int> started(GS_MAX_TEAMS);
+        array<Entity@> last(GS_MAX_TEAMS);
+        for (int t = 0; t < GS_MAX_TEAMS; t++) {
+            alive[t] = started[t] = 0;
+        }
+        for (uint i = 0; i < this.players.length(); i++) {
+            started[this.players[i].team]++;
+        }
+        for (int t = TEAM_ALPHA; t <= TEAM_BETA; t++) {
+            Team@ team = @G_GetTeam(t);
+            for (int j = 0; @team.ent(j) != null; j++) {
+                Entity@ ent = @team.ent(j);
+                if (ent.isGhosting() || @ent == @dying || @ent.client == null) {
+                    continue;
+                }
+                alive[t]++;
+                @last[t] = @ent;
+            }
+        }
+        for (int t = TEAM_ALPHA; t <= TEAM_BETA; t++) {
+            int other = (t == TEAM_ALPHA) ? TEAM_BETA : TEAM_ALPHA;
+            if (alive[t] != 1 || alive[other] == 0 || started[t] < 2) {
+                continue;
+            }
+            RoundPlayerStats@ p = this.slot(last[t]);
+            if (@p != null && p.clutchVs == 0) {
+                p.clutchVs = alive[other];
             }
         }
     }
@@ -544,7 +606,8 @@ class StatsLogger {
             RoundPlayerStats@ p = this.players[i];
             int other = (p.team == TEAM_ALPHA) ? TEAM_BETA : TEAM_ALPHA;
             bool clutch = p.team == winningTeam && p.alive && alive[p.team] == 1 && total[p.team] > 1 && total[other] > 1;
-            list += (list.empty() ? "" : ",") + p.toJson() + ",\"clutch\":" + jsonBool(clutch) + "}";
+            String cv = (clutch && p.clutchVs > 0) ? ",\"cv\":" + p.clutchVs : "";
+            list += (list.empty() ? "" : ",") + p.toJson() + ",\"clutch\":" + jsonBool(clutch) + cv + "}";
         }
 
         this.loggedRounds++;

@@ -127,6 +127,7 @@ void GT_ScoreEvent(Client@ client, const String& score_event, const String& args
         if (caRound.state == CA_ROUNDSTATE_ROUND) {
             assists.killed(G_GetEntity(arg1), attacker);
             statsLog.killed(G_GetEntity(arg1), attacker, args.getToken(3).toInt());
+            statsLog.clutchCheck(G_GetEntity(arg1));
         }
 
         // target, attacker, inflictor

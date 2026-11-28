@@ -339,6 +339,8 @@ class cCARound {
 
         // if one of the teams has no player alive move from CA_ROUNDSTATE_ROUND
         if (this.state == CA_ROUNDSTATE_ROUND) {
+            statsLog.clutchCheck(null);
+
 			// 1 minute left if 1v1
             if (this.minuteLeft > 0) {
                 uint left = this.minuteLeft - levelTime;

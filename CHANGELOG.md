@@ -10,6 +10,8 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 
 ## 2026-11-28
 
+- New [Hall of Fame](/jca/hall-of-fame) awards: Best LG, RL, EB, GL, PG, RG, MG and GB (highest accuracy, once you've fired that weapon in 100 rounds), Most Playtime, Best Clutch (the biggest round you won as the last one alive on your team, 1v2 or more), Longest Win Streak, Highest Damage in a Round, Most Damage Overall and Most 2-for-1s Overall (Electrobolt shots that kill 2 or more enemies at once). Best Clutch and 2-for-1s only count rounds from today on. Most Mid-air Rockets is now called Most Mid-air Rockets Overall, since it's a lifetime total.
+
 - The server's machine has been upgraded from 2 CPU cores, 2GB of RAM and 500Mbit/s bandwidth to 4 cores, 4GB of RAM and 1Gbit/s. Running low on memory could make the server stutter for a moment and drop players' packets, which may have been some of the lag people reported, and the game server is now also kept from ever being swapped out of memory.
 - Fixed teammates killing each other by spawning inside one another at the start of a round, which happened on maps with cramped spawns. Each player now gets their own spawn point on their team's side, and anyone who still gets telefragged during the countdown is respawned.
 - Callvotes only count towards map popularity on the [Maps page](/jca/maps) when at least 3 people voted in them, so one or two players can't sway it by passing `callvote map` or `callvote nextmap` over and over.
