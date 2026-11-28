@@ -8,6 +8,10 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
+## 2026-11-28
+
+- campgrounds has been removed from the server. The Quake 3 Campgrounds remake, #q3dm6, is still in the rotation.
+
 ## 2026-11-27
 
 - Map popularity on the [Maps page](/jca/maps) now also counts callvotes: a passed `callvote map` counts as everyone who had to vote yes voting for that map, and a passed `callvote nextmap` as them all voting against the map being played.
