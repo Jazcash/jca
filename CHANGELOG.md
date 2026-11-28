@@ -10,6 +10,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 
 ## 2026-11-28
 
+- Only rated rounds now count towards your stats on the site and the [Hall of Fame](/jca/hall-of-fame), including past rounds. Vamp rounds, rounds with fewer than 2 players on a team and expected wins (a team given 90% or more that won) still show on the [Rounds page](/jca/rounds) but don't add to anyone's totals or records.
 - New vote: `callvote anon <0-3>` hides who is who. `1` shows everyone as "Anonymous" (scoreboard, kill feed, chat and the [live page](/jca/live)) and hides skill and flags, `2` also reveals each player when they die, until the next round, and `3` reveals everyone when the round ends. `0` turns it off. Rounds are still rated.
 - When a round comes down to a 1v1, chat now says how much health the winner had left, e.g. "Bob survived with 70HP", coloured red, orange, yellow or green from low to high.
 - `callvote map` now works for any map on the server, not just the ones in the rotation. The [Maps page](/jca/maps) lists them all.
