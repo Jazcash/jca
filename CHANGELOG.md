@@ -10,6 +10,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 
 ## 2026-11-28
 
+- Callvotes only count towards map popularity on the [Maps page](/jca/maps) when at least 3 people voted in them, so one or two players can't sway it by passing `callvote map` or `callvote nextmap` over and over.
 - campgrounds has been removed from the server. The Quake 3 Campgrounds remake, #q3dm6, is still in the rotation.
 
 ## 2026-11-27
