@@ -131,6 +131,7 @@ void GT_ScoreEvent(Client@ client, const String& score_event, const String& args
 
         // target, attacker, inflictor
         caRound.playerKilled(G_GetEntity(arg1), attacker, G_GetEntity(arg2));
+        spawnSpread.playerKilled(G_GetEntity(arg1), args.getToken(3).toInt());
     } else if (score_event == "award") {
         // args: the award message
         if (caRound.state == CA_ROUNDSTATE_ROUND) {
@@ -268,6 +269,7 @@ void GT_ThinkRules() {
     pingLimit.think();
     handicapBlock.think();
     spawnGhosting.think();
+    spawnSpread.think();
     teamManager.think();
     spectatorVoteFilter.think(); // after teamManager, which may move spectators onto a team
     syncMapPool();
@@ -495,6 +497,12 @@ void GT_InitGametype() {
 // select a spawning point for a player
 Entity@ GT_SelectSpawnPoint(Entity@ self) {
     if (caRound.state == CA_ROUNDSTATE_PREROUND) {
+        // each player gets their own spot on their team's side where there are enough (spawn-spread.as)
+        Entity@ spot = @spawnSpread.pick(self.team);
+        if (@spot != null) {
+            return @spot;
+        }
+
         if (self.team == TEAM_ALPHA){
             return @caRound.alphaSpawn;
         }

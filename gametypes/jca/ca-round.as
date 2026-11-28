@@ -58,6 +58,8 @@ class cCARound {
             @this.alphaSpawn = @spot2;
             @this.betaSpawn = @spot1;
         }
+
+        spawnSpread.setup(this.alphaSpawn, this.betaSpawn); // per-player spots (spawn-spread.as)
     }
 
     void newGame() {
