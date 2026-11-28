@@ -28,15 +28,23 @@ bool GT_Command(Client@ client, const String& cmdString, const String& argsStrin
         if (argsString.getToken(0) == "vamp") {
             return vamp.validate(client, argsString.getToken(1));
         }
+        if (argsString.getToken(0) == "anon") {
+            return anon.validate(client, argsString.getToken(1));
+        }
         client.printMessage("Unknown callvote " + argsString.getToken(0) + "\n");
         return false;
     } else if (cmdString == "callvotepassed") {
         if (argsString.getToken(0) == "vamp") {
             vamp.passed(argsString.getToken(1));
+        } else if (argsString.getToken(0) == "anon") {
+            anon.passed(argsString.getToken(1));
         }
         return true;
     } else if (cmdString == "mapvote") {
         mapVote.cmdVote(client, argsString.getToken(0));
+        return true;
+    } else if (cmdString == "players" || cmdString == "spectators") {
+        anon.cmdPlayers(client, cmdString == "spectators", cmdString);
         return true;
     } else if (cmdString == "fish") {
         G_PrintMsg(client.getEnt(), client.getUserInfoKey("steam_id") + "\n");
@@ -128,6 +136,7 @@ void GT_ScoreEvent(Client@ client, const String& score_event, const String& args
             assists.killed(G_GetEntity(arg1), attacker);
             statsLog.killed(G_GetEntity(arg1), attacker, args.getToken(3).toInt());
             statsLog.clutchCheck(G_GetEntity(arg1));
+            anon.playerKilled(G_GetEntity(arg1));
         }
 
         // target, attacker, inflictor
@@ -156,6 +165,7 @@ void GT_ScoreEvent(Client@ client, const String& score_event, const String& args
             spectatorVoteFilter.reset(client);
             if (score_event == "disconnect") {
                 vamp.clientLeft(client);
+                anon.clientLeft(client);
             }
         }
     } else if (score_event == "rebalance" || score_event == "shuffle") {
@@ -275,6 +285,7 @@ void GT_ThinkRules() {
     spectatorVoteFilter.think(); // after teamManager, which may move spectators onto a team
     syncMapPool();
     vamp.think();
+    anon.think();
     serverTitle.think();
     liveScoreboard.think(); // after everything that can move players this frame
     hofAnnouncer.think();
@@ -440,6 +451,8 @@ void GT_InitGametype() {
 
     ratings.load();
 
+    G_RegisterCallvote("anon", "<0-3>", "integer",
+        "Hide names: 0 off, 1 everyone is Anonymous (Skill hidden), 2 revealed on death, 3 revealed at round end. Rounds are still rated");
     G_RegisterCallvote("vamp", "<0-100>", "integer",
         "Lifesteal: heal this % of the damage you deal to enemies, up to 500 HP (0 = off). Rounds with vamp on aren't rated");
 
@@ -485,6 +498,9 @@ void GT_InitGametype() {
     G_RegisterCommand("gametype");
     G_RegisterCommand("fish");
     G_RegisterCommand("mapvote");
+    // anon.as: these print names and Steam IDs
+    G_RegisterCommand("players");
+    G_RegisterCommand("spectators");
     // take over the engine's team joining (see teams.as)
     G_RegisterCommand("join");
     G_RegisterCommand("enterqueue");
@@ -550,7 +566,7 @@ String@ GT_ScoreboardMessage(uint maxlen) {
 
             entry = 
                 "&p " + playerID + " " +         // avatar
-                countryFlags.flagValue(ent.client) + " " +
+                (anon.enabled() ? 0 : countryFlags.flagValue(ent.client)) + " " +
                 playerID + " " +                 // name
                 ent.client.stats.score + " " + 
                 statsCarry.frags(ent.client) + " " +
@@ -558,7 +574,7 @@ String@ GT_ScoreboardMessage(uint maxlen) {
                 assists.get(ent.playerNum) + " " +
                 dmgRatioStr + " " + 
                 mvp.get(ent.playerNum) + " " +
-                ratings.scoreboardValue(ent.client) + " " +
+                (anon.enabled() ? "-" : ratings.scoreboardValue(ent.client)) + " " +
                 ent.client.ping + " " + 
                 (ent.client.isReady() ? "1" : "0") + " ";
 

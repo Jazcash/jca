@@ -184,7 +184,7 @@ class PingLimit {
             client.respawn(true);
             client.printMessage(S_COLOR_YELLOW + "Your ping (" + ping + ") is above this server's limit of "
                 + g_jca_maxping.integer + ". You can still spectate.\n");
-            G_PrintMsg(null, client.name + S_COLOR_YELLOW + " can't play: ping " + ping + " is above the limit of "
+            G_PrintMsg(null, displayName(client) + S_COLOR_YELLOW + " can't play: ping " + ping + " is above the limit of "
                 + g_jca_maxping.integer + "\n");
         }
         this.pending.resize(0);
@@ -233,7 +233,7 @@ class HandicapBlock {
             client.respawn(true);
             client.printMessage(S_COLOR_YELLOW + "Handicap is disabled on this server. Type "
                 + S_COLOR_WHITE + "handicap 0" + S_COLOR_YELLOW + " in the console to play.\n");
-            G_PrintMsg(null, client.name + S_COLOR_YELLOW + " was moved to spectator for using a handicap\n");
+            G_PrintMsg(null, displayName(client) + S_COLOR_YELLOW + " was moved to spectator for using a handicap\n");
         }
         this.pending.resize(0);
     }

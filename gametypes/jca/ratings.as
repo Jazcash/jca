@@ -720,7 +720,7 @@ class RatingSystem {
                 bool movedNow = ((swapMask ^ currentMask) & (uint(1) << i)) != 0;
                 if (movedNow && !teamManager.isNewcomer(clients[i])) {
                     teamManager.markSwapped(clients[i]);
-                    names += (names.empty() ? "" : S_COLOR_WHITE + " and ") + clients[i].name;
+                    names += (names.empty() ? "" : S_COLOR_WHITE + " and ") + displayName(clients[i]);
                 }
             }
             if (!names.empty()) {

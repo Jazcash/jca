@@ -23,6 +23,9 @@ class ServerTitle {
         if (vamp.enabled()) {
             title += " - Vamp";
         }
+        if (anon.enabled()) {
+            title += " - Anon";
+        }
         return title;
     }
 

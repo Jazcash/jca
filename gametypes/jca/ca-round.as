@@ -162,6 +162,7 @@ class cCARound {
             assists.newRound();
             mvp.newRound();
 
+            anon.roundCountdown();
             teamManager.evenTeams(); // before the respawn below
             ratings.roundCountdown(); // may rebalance, so also before the respawn
 
@@ -203,6 +204,7 @@ class cCARound {
             this.countDown = 0;
             this.timelimit = 0;
             this.minuteLeft = 0;
+            anon.roundFinished(); // mode 3 reveals names before the survivor/MVP messages
             this.announce1v1Survivor();
             break;
 
@@ -468,7 +470,7 @@ class cCARound {
             colour = S_COLOR_GREEN; // also above 300 (vamp)
         }
 
-        G_PrintMsg(null, survivor.client.name + S_COLOR_WHITE + " survived with " + colour + hp + S_COLOR_WHITE + "HP\n");
+        G_PrintMsg(null, displayName(survivor.client) + S_COLOR_WHITE + " survived with " + colour + hp + S_COLOR_WHITE + "HP\n");
     }
 
     void playerKilled(Entity@ target, Entity@ attacker, Entity@ inflictor) {
@@ -480,7 +482,7 @@ class cCARound {
         }
 
         if (@target != null && @target.client != null && @attacker != null && @attacker.client != null) {
-            G_PrintMsg(target, "You were fragged by " + attacker.client.name + "\n");
+            G_PrintMsg(target, "You were fragged by " + displayName(attacker.client) + "\n");
 
             // if the attacker is the only remaining player on the team, report number of remaining enemies
 
@@ -527,7 +529,7 @@ class cCARound {
                 // console print for the team
                 @team = @G_GetTeam(attacker.team);
                 for (int j = 0; @team.ent(j) != null; j++) {
-                    G_PrintMsg(team.ent(j), "1v" + targetCount + "! " + attacker.client.name + " is on its own!\n");
+                    G_PrintMsg(team.ent(j), "1v" + targetCount + "! " + displayName(attacker.client) + " is on its own!\n");
                 }
                 
                 // ch : update last man standing count
@@ -555,7 +557,7 @@ class cCARound {
                 // console print for the team
                 for (int j = 0; @team.ent(j) != null; j++) {
                     @ent = @team.ent(j);
-                    G_PrintMsg(ent, "1v" + attackerCount + "! " + survivor.client.name + " is on its own!\n");
+                    G_PrintMsg(ent, "1v" + attackerCount + "! " + displayName(survivor.client) + " is on its own!\n");
                 }
                 
                 // ch : update last man standing count

@@ -247,7 +247,7 @@ class TeamManager {
             // teammate chasecam instead of leaving them in freecam
             client.getEnt().spawnqueueAdd();
         }
-        G_PrintMsg(null, client.name + S_COLOR_WHITE + " joined the " + G_GetTeam(team).name + S_COLOR_WHITE + " team.\n");
+        G_PrintMsg(null, displayName(client) + S_COLOR_WHITE + " joined the " + G_GetTeam(team).name + S_COLOR_WHITE + " team.\n");
     }
 
     int queuePosition(Client@ client) {
@@ -299,7 +299,7 @@ class TeamManager {
         }
         client.team = TEAM_SPECTATOR;
         client.respawn(true);
-        G_PrintMsg(null, client.name + S_COLOR_WHITE + " is now spectating.\n");
+        G_PrintMsg(null, displayName(client) + S_COLOR_WHITE + " is now spectating.\n");
     }
 
     int teamFromName(const String &in name) {
@@ -487,7 +487,7 @@ class TeamManager {
 
             best.team = small;
             best.respawn(true); // the countdown respawns everyone on a team right after this
-            G_PrintMsg(null, best.name + S_COLOR_WHITE + " was moved to " + G_GetTeam(small).name
+            G_PrintMsg(null, displayName(best) + S_COLOR_WHITE + " was moved to " + G_GetTeam(small).name
                 + S_COLOR_WHITE + " to even the teams.\n");
         }
     }

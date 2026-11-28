@@ -95,7 +95,7 @@ class MvpTracker {
                     if (!names.empty()) {
                         names += S_COLOR_WHITE + " & ";
                     }
-                    names += client.name;
+                    names += displayName(client);
                 }
             }
         }

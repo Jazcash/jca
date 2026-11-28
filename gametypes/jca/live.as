@@ -8,6 +8,7 @@
 //   v, t (unix seconds), server, map, matchState ("warmup" | "countdown" | "playtime" | "postmatch"),
 //   roundState ("none" | "countdown" | "round" | "finished" | "post"), round (rounds started this match),
 //   roundTimeMs (time into the current round, 0 outside ROUND), vamp (g_jca_vamp percent),
+//   anon (g_jca_anon mode 0-3; hidden players have name "Anonymous", id "", and skill is "-" for everyone),
 //   maxPerTeam (g_teams_maxplayers),
 //   teams[]: team (2 alpha, 3 beta), name, score, ping, players[]
 //   specs[]: name, id, ping, queue (position in the join queue from 1, 0 if not queued), bot
@@ -56,8 +57,9 @@ class LiveScoreboard {
         Client@ client = ent.client;
         int dg = statsCarry.damageGiven(client);
         int dr = statsCarry.damageTaken(client);
-        return "{\"name\":" + jsonString(client.name)
-            + ",\"id\":" + jsonString(client.isBot() ? "" : client.getUserInfoKey("steam_id"))
+        bool hidden = anon.hides(client);
+        return "{\"name\":" + jsonString(displayName(client))
+            + ",\"id\":" + jsonString(client.isBot() || hidden ? "" : client.getUserInfoKey("steam_id"))
             + ",\"score\":" + client.stats.score
             + ",\"k\":" + statsCarry.frags(client)
             + ",\"d\":" + statsCarry.deaths(client)
@@ -65,7 +67,7 @@ class LiveScoreboard {
             + ",\"dg\":" + dg
             + ",\"dr\":" + dr
             + ",\"mvp\":" + mvp.get(ent.playerNum)
-            + ",\"skill\":" + jsonString(ratings.scoreboardValue(client).removeColorTokens())
+            + ",\"skill\":" + jsonString(anon.enabled() ? "-" : ratings.scoreboardValue(client).removeColorTokens())
             + ",\"ping\":" + client.ping
             + ",\"alive\":" + jsonBool(!ent.isGhosting())
             + ",\"ready\":" + jsonBool(client.isReady())
@@ -101,8 +103,8 @@ class LiveScoreboard {
         Team@ spec = @G_GetTeam(TEAM_SPECTATOR);
         for (int i = 0; @spec.ent(i) != null; i++) {
             Client@ client = spec.ent(i).client;
-            specs += (specs.empty() ? "" : ",") + "{\"name\":" + jsonString(client.name)
-                + ",\"id\":" + jsonString(client.isBot() ? "" : client.getUserInfoKey("steam_id"))
+            specs += (specs.empty() ? "" : ",") + "{\"name\":" + jsonString(displayName(client))
+                + ",\"id\":" + jsonString(client.isBot() || anon.hides(client) ? "" : client.getUserInfoKey("steam_id"))
                 + ",\"ping\":" + client.ping
                 + ",\"queue\":" + (teamManager.queuePosition(client) + 1)
                 + ",\"bot\":" + jsonBool(client.isBot())
@@ -118,6 +120,7 @@ class LiveScoreboard {
             + ",\"round\":" + caRound.numRounds
             + ",\"roundTimeMs\":" + roundTime
             + ",\"vamp\":" + g_jca_vamp.integer
+            + ",\"anon\":" + anon.mode()
             + ",\"maxPerTeam\":" + maxPerTeam.integer
             + ",\"teams\":[" + teams + "]"
             + ",\"specs\":[" + specs + "]}\n";

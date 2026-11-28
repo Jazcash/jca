@@ -22,6 +22,7 @@ jca/vote-filter.as;
 jca/teams.as;
 jca/welcome.as;
 jca/vamp.as;
+jca/anon.as;
 jca/server-title.as;
 jca/map-pool.as;
 jca/live.as;

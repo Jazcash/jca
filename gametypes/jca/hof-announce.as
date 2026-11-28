@@ -25,6 +25,10 @@ class HallOfFameAnnouncer {
         }
         this.lastPoll = realTime == 0 ? 1 : realTime;
 
+        if (anon.enabled()) {
+            return; // the lines name players; they wait (and expire after ANNOUNCE_MAX_AGE_S) until anon is off
+        }
+
         if (!G_FileExists(ANNOUNCE_FILE)) {
             return;
         }
