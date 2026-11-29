@@ -10,6 +10,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 
 ## 2026-11-29
 
+- Map screenshots on the site: [the live page](/jca/live) shows the map being played in the background, and on [the maps page](/jca/maps) you can hover over a map's name (the underlined ones) to see it.
 - furiousheights is no longer on the server or in the rotation. oxodm14_130 (Furious Heights at 130% scale) stays.
 - The end-of-game map vote now shows a picture of every map in the rotation, new screenshots taken for the server. They come in a small pack (about 5MB) that downloads when you join. Before, the vote always showed the Warfork logo: the game's own map pictures don't load in the current version of Warfork.
 - [The live page](https://jazcash.com/jca/live) can notify you when people are playing: open "Notify me", set how many players (and which maps, if you like), switch it on and keep the page open in a tab.
