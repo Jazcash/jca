@@ -14,7 +14,7 @@
 # again, and if the contents differ it fails the pure check and can't connect. VERSION must match
 # LEVELSHOTS_PROBE in gametypes/jca/map-vote.as. A new pak needs a server restart to load (not
 # `maplist rebuild`), then the gametype deploy. Deploy with scripts/deploy.sh.
-# v1 (2026-11-29): 69 rotation maps (not furiousheights, which Jazcash is removing).
+# v1 (2026-11-29): 69 rotation maps (not furiousheights, removed from the server that day).
 set -euo pipefail
 
 VERSION=1
