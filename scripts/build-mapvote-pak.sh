@@ -12,10 +12,10 @@
 # Retired names (all only ever offered on the test server): jca_mapshots_v1.pk3, jca_mapshots_v2.pk3,
 # jca_mapvote_v1.pk3, jca_mapvote_v2.pk3 (those had our own map pictures in them). v3 was live from
 # 2026-11-26; v4 (2026-11-27) adds the new-maps notice under the title; v5 (2026-11-28) lets players
-# chat (Enter/T/Y) with the page open.
+# chat (Enter/T/Y) with the page open; v6 (2026-11-29) shows each map's title (from jazcash.com) above its file name.
 set -euo pipefail
 
-VERSION=5
+VERSION=6
 PAK_NAME=jca_mapvote_v$VERSION.pk3
 repo="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 

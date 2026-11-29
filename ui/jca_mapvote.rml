@@ -10,7 +10,9 @@ its maps from the URL parameters. Pictures are the stock <levelshot> element: th
 levelshots/<map> from its pak, or the game's built-in "unknown map" picture (PATH_UKNOWN_MAP_PIC)
 when the player doesn't have one, e.g. for a map they haven't downloaded yet. <cs> is the configstring the server keeps the live tally in ("<votes1> <votes2> <votes3>
 <voters>", MAPVOTE_CS), which the page polls to draw a bar under each map. The UI script has no
-name for the gametype configstrings (CS_GENERAL), hence passing the index.
+name for the gametype configstrings (CS_GENERAL), hence passing the index. <cs>+1..+3 hold each
+map's title (jazcash.com's map titles, "" when unknown, never with < > & in them): shown as the main
+label with the file name underneath, or just the file name without one.
 Clicking a map sends "mapvote <n>" and highlights it; the page stays open (to watch the bars)
 until Esc or the map change.
 
@@ -80,7 +82,16 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 		}
 		.mv-name {
 			display: block;
+			height: 22dp;
 			padding-top: 6dp;
+			white-space: nowrap;
+			overflow: hidden;
+		}
+		.mv-file {
+			display: block;
+			height: 16dp;
+			font-size: 13dp;
+			color: #ffffff90;
 		}
 		.mv-bar {
 			display: block;
@@ -110,6 +121,8 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 		int mvCs = -1;
 		int mvTimer = -1;
 		int mvChoices = 0;
+		array<String> mvMaps;
+		array<String> mvTitles; // last title drawn for each map
 		int mvChat = 0; // 0 not chatting, 1 messagemode sent, 2 message line seen open
 		uint mvChatAt = 0;
 
@@ -118,6 +131,8 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 			const Dictionary @dict = body.ownerDocument.URL.getParameters();
 			String rml = '';
 			mvChoices = 0;
+			mvMaps.resize( 0 );
+			mvTitles.resize( 0 );
 			for( int i = 0; i < 3; i++ ) {
 				String @map = null;
 				dict.get( 'param' + ( i + 1 ), @map );
@@ -126,11 +141,14 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 				}
 				rml += '<div class="mv-map" id="mv-map' + ( i + 1 ) + '" choice="' + ( i + 1 ) + '" onclick="$onMapVoteClick">';
 				rml += '<levelshot class="mv-pic" src="' + map + '" />';
-				rml += '<div class="mv-name">' + map + '</div>';
+				rml += '<div class="mv-name" id="mv-name' + ( i + 1 ) + '">' + map + '</div>';
+				rml += '<div class="mv-file" id="mv-file' + ( i + 1 ) + '"></div>';
 				rml += '<div class="mv-bar"><div class="mv-fill" id="mv-fill' + ( i + 1 ) + '"></div></div>';
 				rml += '<div class="mv-count" id="mv-count' + ( i + 1 ) + '">0 votes</div>';
 				rml += '</div>';
 				mvChoices++;
+				mvMaps.insertLast( map );
+				mvTitles.insertLast( '' );
 			}
 			body.getElementById( 'mv-maps' ).setInnerRML( rml );
 
@@ -138,6 +156,7 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 			dict.get( 'param4', @cs );
 			mvCs = ( @cs != null && !cs.empty() ) ? cs.toInt() : -1;
 			mvChat = 0;
+			mapVoteTitles();
 			mapVoteUpdate();
 			if( mvTimer == -1 ) {
 				mvTimer = window.setInterval( mapVotePoll, 200 );
@@ -154,6 +173,7 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 
 		bool mapVotePoll()
 		{
+			mapVoteTitles();
 			mapVoteUpdate();
 			mapVoteChatCheck();
 			return true;
@@ -195,6 +215,29 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 			if( !chatting ) {
 				mvChat = 0;
 				game.execAppend( 'menu_force 1\nmenu_force 0\n' );
+			}
+		}
+
+		// titles from <cs>+1..+3; polled too, in case they arrive after the page opens
+		void mapVoteTitles()
+		{
+			if( mvCs < 0 ) {
+				return;
+			}
+			Element @body = @window.document.body;
+			for( int i = 0; i < mvChoices; i++ ) {
+				String title = game.cs( mvCs + 1 + i );
+				if( title == mvTitles[i] ) {
+					continue;
+				}
+				mvTitles[i] = title;
+				Element @name = body.getElementById( 'mv-name' + ( i + 1 ) );
+				Element @file = body.getElementById( 'mv-file' + ( i + 1 ) );
+				if( @name == null || @file == null ) {
+					continue;
+				}
+				name.setInnerRML( title.empty() ? mvMaps[i] : title );
+				file.setInnerRML( title.empty() ? '' : mvMaps[i] );
 			}
 		}
 

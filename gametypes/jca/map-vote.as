@@ -22,6 +22,12 @@
 // engine's G_EndMatch) with their own next map already decided. g_maplist is left alone, so map-pool.as and
 // `callvote map` are unaffected. With nobody human on the server, or fewer than 2 other maps, there
 // is no vote and the engine's own rotation (g_maprotation) picks the next map as before.
+//
+// Titles: the page shows each map's friendly name (the "Name" column on jazcash.com/jca/maps) under its
+// file name. The script API has no map titles (ML_GetMapByNum's wrapper drops them, and most are in the
+// .bsp's worldspawn, which G_LoadFile can't read), so jazcash.com writes MAPVOTE_TITLES_FILE
+// ("<map> <title>" per line, server/utils/jca/maps.ts writeMapTitles there) and show() looks the three
+// up in it, putting them in MAPVOTE_TITLE_CS + 0..2 for the page. A map without one shows its name only.
 
 Cvar g_jca_mapvote("g_jca_mapvote", "1", 0);               // 0 turns the vote off
 Cvar g_jca_mapvote_time("g_jca_mapvote_time", "15", 0);    // seconds the vote stays open
@@ -30,12 +36,16 @@ Cvar g_jca_mapvote_page("g_jca_mapvote_page", "1", 0); // 0 uses the stock menu 
 
 const uint MAPVOTE_CHOICES = 3;
 const uint MAPVOTE_RESULT_MS = 2000; // the result is shown this long before the map loads
-const String MAPVOTE_PAGE = "jca_mapvote_v5"; // the page in the pak, VERSION in scripts/build-mapvote-pak.sh
+const String MAPVOTE_PAGE = "jca_mapvote_v6"; // the page in the pak, VERSION in scripts/build-mapvote-pak.sh
 
 // Live tally for the page's vote bars: "<votes 1> <votes 2> <votes 3> <voters>", or "" when no vote
 // is on. CS_GENERAL and +1 are the alive counts (GT_ThinkRules). The UI script has no name for
 // CS_GENERAL, so showMenu passes the index to the page, which polls it (game.cs).
 const int MAPVOTE_CS = CS_GENERAL + 2;
+// each choice's title (MAPVOTE_TITLE_CS + i), "" when unknown; the page reads them from MAPVOTE_CS + 1
+const int MAPVOTE_TITLE_CS = MAPVOTE_CS + 1;
+const String MAPVOTE_TITLES_FILE = "stats/jca-maptitles.txt";
+const uint MAPVOTE_TITLE_MAX = 100; // bytes; configstrings hold 127
 
 class MapVote {
     array<String> choices;
@@ -125,6 +135,7 @@ class MapVote {
         this.shown = true;
         this.openedAt = levelTime; // g_jca_mapvote_time counts from here
         this.publish(true); // before the page goes out, so its first poll has the tally
+        this.publishTitles();
 
         String list = "";
         for (uint i = 0; i < this.choices.length(); i++) {
@@ -139,6 +150,42 @@ class MapVote {
                 this.showMenu(client);
             }
         }
+    }
+
+    // title of each choice into MAPVOTE_TITLE_CS + i, from jazcash.com's titles file
+    void publishTitles() {
+        Dictionary titles;
+        if (G_FileExists(MAPVOTE_TITLES_FILE)) {
+            array<String@>@ lines = StringUtils::Split(G_LoadFile(MAPVOTE_TITLES_FILE), "\n");
+            for (uint i = 0; i < lines.length(); i++) {
+                String line = lines[i].trim();
+                uint sp = line.locate(" ", 0);
+                if (sp == 0 || sp >= line.length()) {
+                    continue;
+                }
+                titles.set(line.substr(0, sp).tolower(), line.substr(sp + 1).trim());
+            }
+        }
+        for (uint i = 0; i < MAPVOTE_CHOICES; i++) {
+            String title = "";
+            if (i < this.choices.length()) {
+                titles.get(this.choices[i].tolower(), title);
+            }
+            G_ConfigString(MAPVOTE_TITLE_CS + int(i), this.safeTitle(title));
+        }
+    }
+
+    // fit for a configstring (never a quote, see CLAUDE.md) and for the page's RML
+    String safeTitle(const String& in title) {
+        String res = "";
+        for (uint i = 0; i < title.length() && res.length() < MAPVOTE_TITLE_MAX; i++) {
+            String c = title.substr(i, 1);
+            if (c == "\"" || c == "<" || c == ">" || c == "&" || c == "\\" || c == "^" || c == "\r" || c == "\t") {
+                continue;
+            }
+            res += c;
+        }
+        return res.trim();
     }
 
     void showMenu(Client@ client) {
