@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rebuild assets/$PAK_NAME: the end-of-game map vote's UI page (gametypes/jca/map-vote.as), packed as
 # ui/porkui/jca_mapvote_v$VERSION.rml from ui/jca_mapvote.rml. A few KB; no pictures, the page shows
-# each map's own levelshot (or the game's "unknown map" picture).
+# levelshots/<map>.jpg (from assets/jca_levelshots_v*.pk3, or the game's "unknown map" picture).
 #
 #   scripts/build-mapvote-pak.sh
 #
@@ -12,10 +12,11 @@
 # Retired names (all only ever offered on the test server): jca_mapshots_v1.pk3, jca_mapshots_v2.pk3,
 # jca_mapvote_v1.pk3, jca_mapvote_v2.pk3 (those had our own map pictures in them). v3 was live from
 # 2026-11-26; v4 (2026-11-27) adds the new-maps notice under the title; v5 (2026-11-28) lets players
-# chat (Enter/T/Y) with the page open; v6 (2026-11-29) shows each map's title (from jazcash.com) above its file name.
+# chat (Enter/T/Y) with the page open; v6 (2026-11-29) shows each map's title (from jazcash.com) above its file name; v7 (2026-11-29) draws
+# the pictures with <img> because the stock <levelshot> element never loads in the current client.
 set -euo pipefail
 
-VERSION=6
+VERSION=7
 PAK_NAME=jca_mapvote_v$VERSION.pk3
 repo="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 

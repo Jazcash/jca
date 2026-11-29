@@ -5,9 +5,10 @@
 // The menu is our own UI page, ui/porkui/jca_mapvote_v<N>.rml (source ui/jca_mapvote.rml), opened
 // with the "meop" game command (cgame CG_SC_MenuOpen -> menu_open). It's the three maps with their
 // levelshots and live vote bars on a plain panel, without the stock menu's box. Clicking one sends
-// "mapvote <n>", which reaches GT_Command; `mapvote` alone reopens the page. The pictures come from the
-// stock <levelshot> element (levelshots/<map>.jpg, with the game's "unknown map" picture when the player
-// has none). Our own levelshots for every rotation map are in assets/jca_levelshots_v<N>.pk3
+// "mapvote <n>", which reaches GT_Command; `mapvote` alone reopens the page. The pictures are plain
+// <img src="/levelshots/<map>.jpg"> (the stock <levelshot> element never loads anything in the current
+// client, see ui/jca_mapvote.rml), and showMenu tells the page which maps have one (hasPicture), so the
+// rest get the game's "unknown map" picture. Our own levelshots for every rotation map are in assets/jca_levelshots_v<N>.pk3
 // (scripts/build-levelshots-pak.sh, ~5MB): it's on the pure list, and the client's filesystem searches
 // pure paks before the rest, so ours win over the maps' own levelshots (those paks aren't on the list,
 // except the current map's, which is never offered). The page is assets/jca_mapvote_v<N>.pk3
@@ -39,7 +40,7 @@ Cvar g_jca_mapvote_page("g_jca_mapvote_page", "1", 0); // 0 uses the stock menu 
 
 const uint MAPVOTE_CHOICES = 3;
 const uint MAPVOTE_RESULT_MS = 2000; // the result is shown this long before the map loads
-const String MAPVOTE_PAGE = "jca_mapvote_v6"; // the page in the pak, VERSION in scripts/build-mapvote-pak.sh
+const String MAPVOTE_PAGE = "jca_mapvote_v7"; // the page in the pak, VERSION in scripts/build-mapvote-pak.sh
 const String LEVELSHOTS_PROBE = "levelshots/jca_levelshots_v1.txt"; // only in the levelshots pak, VERSION in scripts/build-levelshots-pak.sh
 
 // Live tally for the page's vote bars: "<votes 1> <votes 2> <votes 3> <voters>", or "" when no vote
@@ -195,6 +196,12 @@ class MapVote {
         return res.trim();
     }
 
+    // a levelshot in any pak the server has (ours, or the map's own; the renderer tries tga/jpg/png)
+    bool hasPicture(const String& in map) {
+        String base = "levelshots/" + map;
+        return G_FileExists(base + ".jpg") || G_FileExists(base + ".png") || G_FileExists(base + ".tga");
+    }
+
     void showMenu(Client@ client) {
         String cmd;
         if (g_jca_mapvote_page.integer != 0) {
@@ -202,7 +209,10 @@ class MapVote {
             for (uint i = 0; i < this.choices.length(); i++) {
                 cmd += " \"" + this.choices[i] + "\"";
             }
-            cmd += " " + MAPVOTE_CS;
+            cmd += " " + MAPVOTE_CS + " ";
+            for (uint i = 0; i < this.choices.length(); i++) {
+                cmd += this.hasPicture(this.choices[i]) ? "1" : "0";
+            }
         } else {
             cmd = "mecu \"Vote for the next map\"";
             for (uint i = 0; i < this.choices.length(); i++) {
