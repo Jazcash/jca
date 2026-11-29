@@ -8,6 +8,10 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
+## 2026-11-29
+
+- The end-of-game map vote now shows each map's full name (the same as the Name column on [the maps page](https://jazcash.com/jca/maps)), with the map's file name underneath.
+
 ## 2026-11-28
 
 - Only rated rounds now count towards your stats on the site and the [Hall of Fame](/jca/hall-of-fame), including past rounds. Vamp rounds, rounds with fewer than 2 players on a team and expected wins (a team given 90% or more that won) still show on the [Rounds page](/jca/rounds) but don't add to anyone's totals or records.
