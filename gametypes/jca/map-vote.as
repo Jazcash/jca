@@ -5,10 +5,13 @@
 // The menu is our own UI page, ui/porkui/jca_mapvote_v<N>.rml (source ui/jca_mapvote.rml), opened
 // with the "meop" game command (cgame CG_SC_MenuOpen -> menu_open). It's the three maps with their
 // levelshots and live vote bars on a plain panel, without the stock menu's box. Clicking one sends
-// "mapvote <n>", which reaches GT_Command; `mapvote` alone reopens the page. The pictures are each
-// map's own levelshot from its pak (stock <levelshot> element, with the game's "unknown map" picture
-// when the player doesn't have it), so the only download is the page itself: assets/jca_mapvote_v<N>.pk3
-// (scripts/build-mapvote-pak.sh, a few KB), put on the pure list at map load like the flags pak
+// "mapvote <n>", which reaches GT_Command; `mapvote` alone reopens the page. The pictures come from the
+// stock <levelshot> element (levelshots/<map>.jpg, with the game's "unknown map" picture when the player
+// has none). Our own levelshots for every rotation map are in assets/jca_levelshots_v<N>.pk3
+// (scripts/build-levelshots-pak.sh, ~5MB): it's on the pure list, and the client's filesystem searches
+// pure paks before the rest, so ours win over the maps' own levelshots (those paks aren't on the list,
+// except the current map's, which is never offered). The page is assets/jca_mapvote_v<N>.pk3
+// (scripts/build-mapvote-pak.sh, a few KB). Both are put on the pure list at map load like the flags pak
 // (flags.as has the rules: no "pure" in the name, a new version whenever the contents change, since a
 // client with an older copy under the same name fails the pure check; clients also cache pages by
 // name, so MAPVOTE_PAGE must change with it).
@@ -37,6 +40,7 @@ Cvar g_jca_mapvote_page("g_jca_mapvote_page", "1", 0); // 0 uses the stock menu 
 const uint MAPVOTE_CHOICES = 3;
 const uint MAPVOTE_RESULT_MS = 2000; // the result is shown this long before the map loads
 const String MAPVOTE_PAGE = "jca_mapvote_v6"; // the page in the pak, VERSION in scripts/build-mapvote-pak.sh
+const String LEVELSHOTS_PROBE = "levelshots/jca_levelshots_v1.txt"; // only in the levelshots pak, VERSION in scripts/build-levelshots-pak.sh
 
 // Live tally for the page's vote bars: "<votes 1> <votes 2> <votes 3> <voters>", or "" when no vote
 // is on. CS_GENERAL and +1 are the alive counts (GT_ThinkRules). The UI script has no name for
@@ -64,6 +68,9 @@ class MapVote {
         String probe = "ui/porkui/" + MAPVOTE_PAGE + ".rml"; // any file in the pak
         if (G_FileExists(probe)) {
             G_PureFile(probe);
+        }
+        if (G_FileExists(LEVELSHOTS_PROBE)) {
+            G_PureFile(LEVELSHOTS_PROBE);
         }
     }
 
