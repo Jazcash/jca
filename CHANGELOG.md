@@ -10,6 +10,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 
 ## 2026-11-29
 
+- [The live page](https://jazcash.com/jca/live) can notify you when people are playing: open "Notify me", set how many players (and which maps, if you like), switch it on and keep the page open in a tab.
 - The end-of-game map vote now shows each map's full name (the same as the Name column on [the maps page](https://jazcash.com/jca/maps)), with the map's file name underneath.
 
 ## 2026-11-28

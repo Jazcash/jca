@@ -42,7 +42,7 @@ Every round updates each player's rating with the Weng-Lin (OpenSkill) Bradley-T
 Tuning constants are at the top of `gametypes/jca/ratings.as`.
 ## Player Stats
 
-Every round the server also appends a line of JSON to `stats/jca-events.jsonl` in the write directory, which jazcash.com reads to show the leaderboard and player profiles at [jazcash.com/jca](https://jazcash.com/jca).
+Every round the server also appends a line of JSON to `stats/jca-events.jsonl` in the write directory, which jazcash.com reads to show the leaderboard and player profiles at [jazcash.com/jca](https://jazcash.com/jca). The [live page](https://jazcash.com/jca/live) shows the current scoreboard, and its "Notify me" option gives you a browser notification when enough people are playing (optionally only on maps you pick), as long as the page is open in a tab.
 
 - Only rounds played during a match are recorded, not warmup. Like ratings, rounds with bots and players without a Steam ID are skipped.
 - Each round records, per player: name, team, kills, deaths, assists, damage dealt and taken, whether they survived or won a clutch (last one alive on their team against 2 or more), rating before and after, who they killed, and per-weapon shots, hits, damage and kills.
