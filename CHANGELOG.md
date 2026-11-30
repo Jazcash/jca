@@ -11,7 +11,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 ## 2026-11-30
 
 - The map vote now shows 50u1ca1's picture. It was blank for anyone who had played the map, because the map's own files replaced it.
-- Teams spawn together again at the start of each round. Giving every player their own spawn point split teams across the map on some maps, like sandboxb5. Instead, anyone telefragged by a teammate as the countdown starts is now respawned straight away.
+- Teams spawn together again at the start of each round. Giving every player their own spawn point split teams across the map on some maps, like sandboxb5. Instead, anyone telefragged as the countdown starts is now respawned straight away.
 - The [About](https://jazcash.com/jca/about) page now shows the server's current name, and suggests a VPN if you're getting worse latency than on ITK EU.
 - New [Donate](https://jazcash.com/jca/donate) page: donations go towards server hosting, and if there's enough, new servers in other locations. Donate on Ko-fi by name or anonymously; the page shows the total and recent donations.
 

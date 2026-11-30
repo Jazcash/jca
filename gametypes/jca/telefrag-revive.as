@@ -1,4 +1,4 @@
-// Respawns players telefragged by a teammate at the start of a round.
+// Respawns players telefragged at the start of a round.
 //
 // At each PREROUND stock CA respawns a whole team on one spawn point (cCARound.alphaSpawn/betaSpawn)
 // and the engine tries to nudge each player clear (G_OffsetSpawnPoint in g_spawnpoints.cpp: random
@@ -8,7 +8,10 @@
 // rules). Countdown ghost move (join-rules.as) doesn't help: it only changes what blocks movement,
 // KillBox ignores it, and it runs before GT_PlayerRespawn anyway.
 //
-// So anyone telefragged by a teammate within TELEFRAG_REVIVE_WINDOW_MS of the round's PREROUND
+// Enemies can do it too when the two teams' spawn points are close or the same (setupSpawnPoints puts
+// the other team on the farthest spot, which on a one-spawn map is the same one).
+//
+// So anyone telefragged by anyone within TELEFRAG_REVIVE_WINDOW_MS of the round's PREROUND
 // starting is respawned next frame (not from inside the engine's damage code), at most
 // TELEFRAG_REVIVE_MAX times per player per round so a chain of telefrags can't loop. The respawn goes
 // through the normal spawn selection, so it may land somewhere else on the team's spawn.
@@ -46,14 +49,11 @@ class TelefragRevive {
     }
 
     // from the "kill" score event
-    void playerKilled(Entity@ target, Entity@ attacker, int mod) {
+    void playerKilled(Entity@ target, int mod) {
         if (mod != MOD_TELEFRAG || !this.inWindow()) {
             return;
         }
-        if (@target == null || @target.client == null || @attacker == null || @attacker.client == null) {
-            return;
-        }
-        if (@attacker == @target || attacker.team != target.team) {
+        if (@target == null || @target.client == null) {
             return;
         }
         int n = target.playerNum;

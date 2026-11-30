@@ -141,7 +141,7 @@ void GT_ScoreEvent(Client@ client, const String& score_event, const String& args
 
         // target, attacker, inflictor
         caRound.playerKilled(G_GetEntity(arg1), attacker, G_GetEntity(arg2));
-        telefragRevive.playerKilled(G_GetEntity(arg1), attacker, args.getToken(3).toInt());
+        telefragRevive.playerKilled(G_GetEntity(arg1), args.getToken(3).toInt());
     } else if (score_event == "award") {
         // args: the award message
         if (caRound.state == CA_ROUNDSTATE_ROUND) {
