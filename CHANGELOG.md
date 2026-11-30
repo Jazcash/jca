@@ -10,6 +10,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 
 ## 2026-11-30
 
+- The [About](https://jazcash.com/jca/about) page now shows the server's current name, and suggests a VPN if you're getting worse latency than on ITK EU.
 - New [Donate](https://jazcash.com/jca/donate) page: donations go towards server hosting, and if there's enough, new servers in other locations. Donate on Ko-fi by name or anonymously; the page shows the total and recent donations.
 
 ## 2026-11-29

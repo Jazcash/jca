@@ -50,6 +50,6 @@ Every round the server also appends a line of JSON to `stats/jca-events.jsonl` i
 - The file is only ever appended to. It is the source of truth: the website's database can be rebuilt from it at any time.
 - Only rated rounds count towards a player's stats on the site (totals, maps, weapons, nemesis, match record) and the Hall of Fame. Unrated rounds (vamp, a 90%+ favourite winning, fewer than 2 players a side) are still logged and shown on the Rounds page.
 
-Donations towards server hosting go through Ko-fi: [jazcash.com/jca/donate](https://jazcash.com/jca/donate) shows the total and recent donations (anyone who donates privately on Ko-fi is listed as Anonymous).
+If you have latency issues that you didn't have on ITK EU, try a VPN. Donations towards server hosting (and, if there's enough, servers in other locations) go through Ko-fi: [jazcash.com/jca/donate](https://jazcash.com/jca/donate) shows the total and recent donations (anyone who donates privately on Ko-fi is listed as Anonymous).
 
 When a round puts a player in the top 3 of a [Hall of Fame](https://jazcash.com/jca/hall-of-fame) award for the first time (or higher than they've been before), the server announces it in chat a second or two after the round ends, with the medal in its colour: Gold in yellow, Silver in white, Bronze in orange. jazcash.com works the awards out and writes new medals to `stats/jca-announce.txt`; `gametypes/jca/hof-announce.as` prints them.
