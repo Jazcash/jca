@@ -42,6 +42,9 @@ const uint MAPVOTE_CHOICES = 3;
 const uint MAPVOTE_RESULT_MS = 2000; // the result is shown this long before the map loads
 const String MAPVOTE_PAGE = "jca_mapvote_v7"; // the page in the pak, VERSION in scripts/build-mapvote-pak.sh
 const String LEVELSHOTS_PROBE = "levelshots/jca_levelshots_v1.txt"; // only in the levelshots pak, VERSION in scripts/build-levelshots-pak.sh
+// only in the levelshot shaders pak (ui/shaders/zz_jca_levelshots.shader: overrides map paks that define their
+// own "levelshots/<map>" shader, which hides our picture, e.g. 50u1ca1), VERSION in scripts/build-levelshot-shaders-pak.sh
+const String LEVELSHOT_SHADERS_PROBE = "levelshots/jca_lsshaders_v1.txt";
 
 // Live tally for the page's vote bars: "<votes 1> <votes 2> <votes 3> <voters>", or "" when no vote
 // is on. CS_GENERAL and +1 are the alive counts (GT_ThinkRules). The UI script has no name for
@@ -72,6 +75,9 @@ class MapVote {
         }
         if (G_FileExists(LEVELSHOTS_PROBE)) {
             G_PureFile(LEVELSHOTS_PROBE);
+        }
+        if (G_FileExists(LEVELSHOT_SHADERS_PROBE)) {
+            G_PureFile(LEVELSHOT_SHADERS_PROBE);
         }
     }
 
