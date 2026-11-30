@@ -10,6 +10,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 
 ## 2026-11-30
 
+- campgrounds is no longer on the server or in the rotation.
 - longestyard is out of the map rotation, so it won't come up in the end-of-game map vote. It's still on the server, so `callvote map longestyard` works.
 - Timeouts are gone: the `timeout` command and `callvote timeout` no longer work, so nobody can pause the game.
 - Automatic balancing swaps a pair of players in lopsided games more often: when a team is 80% or more favoured, a swap now goes ahead if it gets the game to 67.5% or better (it was 60%), so a 97% game no longer stays that way just because no swap could make it 60-40.
