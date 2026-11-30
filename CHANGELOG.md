@@ -10,6 +10,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 
 ## 2026-11-30
 
+- Timeouts are gone: the `timeout` command and `callvote timeout` no longer work, so nobody can pause the game.
 - Automatic balancing swaps a pair of players in lopsided games more often: when a team is 80% or more favoured, a swap now goes ahead if it gets the game to 67.5% or better (it was 60%), so a 97% game no longer stays that way just because no swap could make it 60-40.
 - The [About](https://jazcash.com/jca/about) page now explains how skill ratings work (OpenSkill), with links for further reading.
 - The map vote now shows 50u1ca1's picture. It was blank for anyone who had played the map, because the map's own files replaced it.

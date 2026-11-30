@@ -426,7 +426,7 @@ void GT_InitGametype() {
             + "set g_teams_maxplayers \"8\" // 8v8, extra players queue as spectators\n"
             + "set g_teams_allow_uneven \"0\"\n"
             + "set g_countdown_time \"3\"\n"
-            + "set g_maxtimeouts \"1\" // -1 = unlimited\n"
+            + "set g_maxtimeouts \"0\" // 0 = timeout command disabled (callvote timeout is off in server.cfg)\n"
             + "set g_inactivity_maxtime \"30\" // seconds idle mid-round before being moved to spectator (engine minimum 15)\n"
             + "set g_antilag_maxtimedelta \"250\" // max ms of lag compensation rewind (default 200)\n"
             + "\n// gametype settings\n"
