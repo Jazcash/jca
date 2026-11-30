@@ -10,6 +10,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 
 ## 2026-11-30
 
+- The [About](https://jazcash.com/jca/about) page now explains how skill ratings work (OpenSkill), with links for further reading.
 - The map vote now shows 50u1ca1's picture. It was blank for anyone who had played the map, because the map's own files replaced it.
 - Teams spawn together again at the start of each round. Giving every player their own spawn point split teams across the map on some maps, like sandboxb5. Instead, anyone telefragged as the countdown starts is now respawned straight away.
 - The [About](https://jazcash.com/jca/about) page now shows the server's current name, and suggests a VPN if you're getting worse latency than on ITK EU.

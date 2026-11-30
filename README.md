@@ -27,6 +27,8 @@ The JCA gametype for Warfork is the standard Clan Arena experience with few nota
 
 Every round updates each player's rating with the Weng-Lin (OpenSkill) Bradley-Terry model. Each player has a skill estimate `mu` and an uncertainty `sigma`, and team strength is the sum of the players' `mu`, so uneven rounds (e.g. 3v2) are handled.
 
+OpenSkill is an open alternative to Microsoft's TrueSkill. Further reading: [OpenSkill](https://openskill.me), [the Weng-Lin paper](https://www.jmlr.org/papers/v12/weng11a.html) it's based on, and [Computing Your Skill](https://www.moserware.com/2010/03/computing-your-skill.html), a friendly explanation of TrueSkill, which works on the same ideas. [jazcash.com/jca/about](https://jazcash.com/jca/about) has a plain-language version of this section.
+
 - A player counts for a round if they're alive on a team when it starts. Leaving mid-round still counts as playing the round.
 - If the winners' predicted win chance was 90% or more, nobody's rating changes, so stomping much weaker players earns nothing. Upsets still count.
 - Only rounds with at least 2 players on each team at the start (2v2, 2v3 and up) are rated. 1v1 and 1v2 rounds don't change anyone's rating.
