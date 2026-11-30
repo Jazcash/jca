@@ -61,7 +61,8 @@ const uint AUTOBALANCE_MAX_MOVABLE = 10;        // search limit (2^10 splits)
 
 // Lopsided games: one settled pair may swap teams (see balanceNewcomers).
 const double AUTOSWAP_TRIGGER_POINTS = 60.0; // 80% - 20% or worse
-const double AUTOSWAP_TARGET_POINTS = 20.0;  // only if it gets to 60% - 40% or better
+const double AUTOSWAP_TARGET_POINTS = 35.0;  // only if it gets to 67.5% - 32.5% or better
+// (was 20, i.e. 60%: in a 3v3 at 97% the best swap reached 67% and was refused, 2026-11-30)
 const int AUTOSWAP_COOLDOWN_ROUNDS = 10;     // a swapped player isn't swapped again for this many rounds
 
 class PlayerRating {
@@ -598,9 +599,9 @@ class RatingSystem {
     // anyone if that's at least AUTOBALANCE_MIN_GAIN_POINTS fairer than now.
     //
     // Last resort for lopsided games: if one team is AUTOSWAP_TRIGGER_POINTS or more
-    // favoured (80%) and moving newcomers can't get it within AUTOSWAP_TARGET_POINTS (60%),
+    // favoured (80%) and moving newcomers can't get it within AUTOSWAP_TARGET_POINTS (67.5%),
     // one pair of players may also swap teams (on top of any newcomer moves), as long as
-    // that gets it within 60% and neither was swapped in the last AUTOSWAP_COOLDOWN_ROUNDS.
+    // that gets it within 67.5% and neither was swapped in the last AUTOSWAP_COOLDOWN_ROUNDS.
     int balanceNewcomers(const String &in reason) {
         array<Client@> clients;
         array<double> mus;
