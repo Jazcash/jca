@@ -138,6 +138,7 @@ scripts/
   deploy-config.sh  Deploy a commit's server/ configs to the live server (see Deployment)
   compile-check.sh  Compile the gametype on a throwaway server (port 44490)
   rcon.py           rcon to the live server; `rcon.py who` says whether a restart is OK
+  restart-when-empty.sh One-shot cron job: restart (and optionally move paks out) once the server is empty
   build-flags.sh    Builds assets/jca_flags_v*.pk3
   build-mapvote-pak.sh Builds assets/jca_mapvote_v*.pk3 (the vote page)
   build-levelshots-pak.sh Builds assets/jca_levelshots_v*.pk3 (map pictures) from a folder of <map>.jpg
@@ -167,7 +168,7 @@ Full details, paths and history: [docs/server.md](docs/server.md). The essential
 
 - Deploy with `scripts/deploy.sh [<commit>]` (default HEAD; `--dry-run` previews). It deploys the commit's files, never the working tree, so commit first. Rolling back is `scripts/deploy.sh <older-commit>`; the `deployed` tag marks what's live. A plain deploy doesn't interrupt anyone (it takes effect at the next map load) but still changes the live server, so ask Jazcash before running it.
 - Server configs are in `server/` and deploy with `scripts/deploy-config.sh [--dry-run] [<commit>]`: same commit-only, drift check and rollback rules, tag `deployed-config`. It never restarts; changes to server.cfg or the systemd unit wait for a restart that's OK by `scripts/rcon.py who`. **Secrets (`rcon_password`, `password`) are never in git**: they're in the server-only, gitignored `~/warfork/server/basewf/server-secrets.cfg`, which server.cfg execs. Never print it or copy it into the repo. Details: [docs/server.md](docs/server.md#deploying-config).
-- Restarting (`sudo systemctl restart warfork`) or forcing a map change disconnects or interrupts players: only when `scripts/rcon.py who` says it's OK (empty, or only Jazcash), or Jazcash has explicitly said so.
+- Restarting (`sudo systemctl restart warfork`) or forcing a map change disconnects or interrupts players: only when `scripts/rcon.py who` says it's OK (empty, or only Jazcash), or Jazcash has explicitly said so. If people are on, queue it with `scripts/restart-when-empty.sh --install` rather than waiting in a session.
 - Compile-check with `scripts/compile-check.sh` before deploying, and check `wfconsole.log` after the next map load.
 - `scripts/rcon.py <command>` for live cvar changes; it reads the rcon password itself (never print it).
 - Live player data: `stats/jca-events.jsonl` (append-only, never rewrite; bump `STATS_VERSION` and update the ingester if the format changes) and `ratings/jca.txt` (`<steam_id> <mu> <sigma> <rounds> <name>`; don't delete or overwrite without asking).
