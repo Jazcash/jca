@@ -60,8 +60,6 @@ class cCARound {
             @this.alphaSpawn = @spot2;
             @this.betaSpawn = @spot1;
         }
-
-        spawnSpread.setup(this.alphaSpawn, this.betaSpawn); // per-player spots (spawn-spread.as)
     }
 
     void newGame() {
@@ -151,6 +149,7 @@ class cCARound {
             gametype.shootingDisabled = true;
             gametype.removeInactivePlayers = false;
 
+            telefragRevive.reset();
             this.setupSpawnPoints();
 	
             this.alpha_oneVS = 0;
