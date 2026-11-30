@@ -8,6 +8,10 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
+## 2026-11-30
+
+- New [Donate](https://jazcash.com/jca/donate) page: donations go towards server hosting, and if there's enough, new servers in other locations. Donate on Ko-fi by name or anonymously; the page shows the total and recent donations.
+
 ## 2026-11-29
 
 - Map screenshots on the site: [the live page](/jca/live) shows the map being played in the background, and on [the maps page](/jca/maps) you can hover over a map's name (the underlined ones) to see it.

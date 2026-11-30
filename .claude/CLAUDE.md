@@ -34,7 +34,8 @@ One small VPS (OVH, 4 vCPU, 3.8GB RAM, 80GB disk) runs everything:
              stats/jca-maptitles.txt   map titles for the map vote page  <---  jazcash.com writes
 
  jazcash.com (Nuxt 3 under pm2, repo ~/jazcash.com, SQLite at ~/jca-data/jca.db)
-   /jca/* pages: leaderboard, live, rounds, players, maps, Hall of Fame, changes (reads this repo's CHANGELOG.md), about
+   /jca/* pages: leaderboard, live, rounds, players, maps, Hall of Fame, changes (reads this repo's CHANGELOG.md), about,
+            donate (Ko-fi webhook -> ~/jca-data/donations.jsonl)
 ```
 
 - Server operations (paths, configs, rcon, restarts, logs, compile-check, memory): [docs/server.md](docs/server.md).
