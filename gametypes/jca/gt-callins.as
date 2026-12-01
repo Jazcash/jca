@@ -394,6 +394,7 @@ void GT_Shutdown() {
 // The map entities have just been spawned. The level is initialized for
 // playing, but nothing has yet started.
 void GT_SpawnGametype() {
+    JCA_RemoveMapSounds(); // map-sounds.as
 }
 
 // Important: This function is called before any entity is spawned, and
