@@ -8,6 +8,11 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
+## 2026-12-01
+
+- Every round with 2+ players a side is now rated, including ones where a team with a 90%+ chance wins. Those used to change nothing, which gave the favourites a reason to sit them out. An expected win still only moves ratings a little.
+- Automatic balancing can now swap the same players again in the next round (testing without the 10-round wait).
+
 ## 2026-11-30
 
 - campgrounds is no longer on the server or in the rotation.

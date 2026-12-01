@@ -31,10 +31,6 @@ const double RATING_DISPLAY_SCALE = 4.0;
 
 const double RATING_CONSERVATIVE_SIGMAS = 3.0;
 
-// No update when the winners' predicted win chance was at least this high, so
-// repeatedly stomping a much weaker player earns nothing. Upsets still count.
-const double RATING_STOMP_THRESHOLD = 0.9;
-
 // Scales every update (mu change and sigma shrink). Rounds are short and noisy,
 // so each one should move ratings less than a whole match would.
 const double RATING_UPDATE_WEIGHT = 0.5;
@@ -63,7 +59,8 @@ const uint AUTOBALANCE_MAX_MOVABLE = 10;        // search limit (2^10 splits)
 const double AUTOSWAP_TRIGGER_POINTS = 60.0; // 80% - 20% or worse
 const double AUTOSWAP_TARGET_POINTS = 35.0;  // only if it gets to 67.5% - 32.5% or better
 // (was 20, i.e. 60%: in a 3v3 at 97% the best swap reached 67% and was refused, 2026-11-30)
-const int AUTOSWAP_COOLDOWN_ROUNDS = 10;     // a swapped player isn't swapped again for this many rounds
+const int AUTOSWAP_COOLDOWN_ROUNDS = 0;      // a swapped player isn't swapped again for this many rounds
+// (0 = no cooldown: Jazcash is testing without it since 2026-12-01; it was 10)
 
 class PlayerRating {
     String steamId;
@@ -504,16 +501,14 @@ class RatingSystem {
         // too few players on a team (1v1, 1v2, ...): not rated
         bool tooSmall = playerCount[TEAM_ALPHA] < RATING_MIN_TEAM_SIZE || playerCount[TEAM_BETA] < RATING_MIN_TEAM_SIZE;
 
-        // the expected team won comfortably: nothing learned, nobody moves
-        bool stomp = (winningTeam == TEAM_ALPHA && pAlpha >= RATING_STOMP_THRESHOLD)
-            || (winningTeam == TEAM_BETA && 1.0 - pAlpha >= RATING_STOMP_THRESHOLD);
-
-        if (tooSmall || stomp) {
+        // A heavy favourite winning is rated like any other round: the update is already tiny when
+        // the result was expected. Until 2026-12-01 a 90%+ favourite winning (RATING_STOMP_THRESHOLD)
+        // wasn't rated, which gave the favourites a reason to sit those rounds out.
+        if (tooSmall) {
             for (uint i = 0; i < this.participants.length(); i++) {
                 RoundParticipant@ p = this.participants[i];
                 if (@p.rating != null && @p.client != null && this.steamIdOf(p.client) == p.rating.steamId) {
-                    String reason = tooSmall ? ("needs " + RATING_MIN_TEAM_SIZE + "+ players per team")
-                        : (p.team == winningTeam ? "expected win" : "expected loss");
+                    String reason = "needs " + RATING_MIN_TEAM_SIZE + "+ players per team";
                     G_PrintMsg(p.client.getEnt(), "Rating: " + this.displayValue(p.rating) + " (no change, " + reason + ")\n");
                 }
             }
