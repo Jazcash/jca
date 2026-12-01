@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-01
+- [Round pages](https://jazcash.com/jca/rounds) show each player's rating change to one decimal place (e.g. +0.3), the same as the in-game message, instead of rounding it to a whole number.
 
 - Map ambient sounds are gone: no more background hums, wind, machinery or speaker sounds from the maps. Gameplay sounds like doors, lifts and jump pads are unchanged.
 - Automatic balancing messages are clearer: they name everyone being moved ("Swapping X with Y to balance." or "Moving Z to balance.") and end with the new win chance.
