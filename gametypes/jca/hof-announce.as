@@ -6,7 +6,10 @@
 // second or two after the round ends: the site polls the event log every 2s, and this polls the file every
 // ANNOUNCE_POLL_MS.
 //
-// File lines, oldest first: "<seq> <unix seconds> <message with ^colour codes>". seq only goes up.
+// File lines, oldest first: "<seq> <unix seconds> [<steam_id>] <message with ^colour codes>". seq only goes up.
+// The site only knows names without colour codes, so when the line has the player's steam_id and they're
+// connected, the first appearance of their plain name in the message is swapped for their in-game name,
+// colours included (coloredName). Lines without a steam_id (written before 2026-12-01) print as they are.
 // The last printed seq is kept in the plain cvar g_jca_hof_seq, so a map change doesn't print lines
 // twice; after a server restart it's back to 0, so lines older than ANNOUNCE_MAX_AGE_S are skipped.
 
@@ -58,12 +61,35 @@ class HallOfFameAnnouncer {
             if (now - t > ANNOUNCE_MAX_AGE_S) {
                 continue;
             }
-            G_PrintMsg(null, line.substr(b + 1) + "\n");
+            String msg = line.substr(b + 1);
+            uint c = msg.locate(" ", 0);
+            if (c < msg.length() && c >= 15 && msg.substr(0, c).isNumeric()) {
+                msg = this.coloredName(msg.substr(0, c), msg.substr(c + 1));
+            }
+            G_PrintMsg(null, msg + "\n");
         }
 
         if (lastSeq != g_jca_hof_seq.integer) {
             g_jca_hof_seq.set(lastSeq);
         }
+    }
+
+    // msg with the first appearance of steamId's plain name replaced by their coloured in-game name; msg as it
+    // is when they aren't connected or the name isn't in it (renamed since the round).
+    String coloredName(const String &in steamId, const String &in msg) {
+        for (int i = 0; i < maxClients; i++) {
+            Client@ client = G_GetClient(i);
+            if (@client == null || client.state() < CS_SPAWNED || client.getUserInfoKey("steam_id") != steamId) {
+                continue;
+            }
+            String plain = client.name.removeColorTokens();
+            uint at = msg.locate(plain, 0);
+            if (plain.empty() || at >= msg.length()) {
+                return msg;
+            }
+            return msg.substr(0, at) + client.name + "^7" + msg.substr(at + plain.length());
+        }
+        return msg;
     }
 }
 
