@@ -558,8 +558,12 @@ String@ GT_ScoreboardMessage(uint maxlen) {
                 dmgRatioStr = "^2" + formatFloat(dmgRatio, 2); // Green for >=1
             }
 
+            // anon.as: the live client keeps a player's avatar when steam_id leaves their configstring, but
+            // doesn't draw one for an out-of-range player number
+            int avatarID = anon.hides(ent.client) ? maxClients : playerID;
+
             entry = 
-                "&p " + playerID + " " +         // avatar
+                "&p " + avatarID + " " +         // avatar
                 (anon.enabled() ? 0 : countryFlags.flagValue(ent.client)) + " " +
                 playerID + " " +                 // name
                 ent.client.stats.score + " " + 

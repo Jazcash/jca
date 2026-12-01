@@ -14,7 +14,11 @@
 // or Steam auth completes; the next think() replaces it in the same frame, but a modified client could
 // still see that real string go past.
 //   steam_id is left out of the anonymous string: the client fetches the scoreboard avatar from it (and
-//   applies its block list by it, so blocks don't work while anon is on). color is left out too (a
+//   applies its block list by it, so blocks don't work while anon is on). That alone doesn't hide the
+//   avatar in the current client (2.15, engine 82128e31): CG_LoadClientInfo only updates the Steam ID
+//   and avatar when steam_id is present and non-zero, so the old ones stay. GT_ScoreboardMessage
+//   therefore sends maxClients in the avatar column for hidden players, which the client's 'a' column
+//   treats as out of range and draws nothing for. color is left out too (a
 //   distinctive colour would give people away); "m" (model index, only used for vsays) and hand stay.
 //
 // Not possible: letting each player see their own name. A per-client "cs" can't be sent from script:
