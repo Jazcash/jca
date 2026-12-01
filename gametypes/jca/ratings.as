@@ -247,12 +247,15 @@ class RatingSystem {
         }
 
         teamManager.settleAll(); // everyone was just placed on purpose, so later auto-balances leave them be
-        return this.applySplit(clients, mus, bestMask, beforeRespawn, reason);
+        return this.applySplit(clients, mus, bestMask, beforeRespawn, reason, "Teams balanced by rating. ");
     }
 
-    // Moves clients[i] to alpha if bit i of mask is set, else to beta, and prints the
-    // resulting win chance (unless reason is set and nobody moved). Returns how many moved.
-    int applySplit(array<Client@>@ clients, array<double>@ mus, uint mask, bool beforeRespawn, const String &in reason) {
+    // Moves clients[i] to alpha if bit i of mask is set, else to beta, and prints
+    // reason + action + the resulting win chance, e.g. "Teams are uneven (A 92% favoured).
+    // Swapping X with Y to balance. (now B 55% favoured)" (nothing if reason is set and
+    // nobody moved). Returns how many moved.
+    int applySplit(array<Client@>@ clients, array<double>@ mus, uint mask, bool beforeRespawn, const String &in reason,
+        const String &in action) {
         uint n = clients.length();
         uint bestMask = mask;
         int moved = 0;
@@ -287,11 +290,31 @@ class RatingSystem {
             return 0;
         }
 
-        int chance = rint(this.winChance(muAlpha, sigmaSqAlpha, muBeta, sigmaSqBeta) * 100.0);
-        G_PrintMsg(null, reason + "Teams balanced by rating. Win chance: " + G_GetTeam(TEAM_ALPHA).name + S_COLOR_WHITE + " "
-            + S_COLOR_YELLOW + chance + "%" + S_COLOR_WHITE + " - " + S_COLOR_YELLOW + (100 - chance) + "%" + S_COLOR_WHITE
-            + " " + G_GetTeam(TEAM_BETA).name + "\n");
+        double pAlpha = this.winChance(muAlpha, sigmaSqAlpha, muBeta, sigmaSqBeta);
+        G_PrintMsg(null, reason + action + "(now " + this.favouredText(pAlpha) + S_COLOR_WHITE + ")\n");
         return moved;
+    }
+
+    // "<team> 55% favoured" (team name and % coloured), or "evenly matched" at 50%.
+    String favouredText(double pAlpha) {
+        int favoured = (pAlpha >= 0.5) ? TEAM_ALPHA : TEAM_BETA;
+        int percent = rint(100.0 * ((favoured == TEAM_ALPHA) ? pAlpha : 1.0 - pAlpha));
+        if (percent <= 50) {
+            return "evenly matched";
+        }
+        return G_GetTeam(favoured).name + S_COLOR_WHITE + " " + S_COLOR_YELLOW + percent + "%" + S_COLOR_WHITE + " favoured";
+    }
+
+    // "A", "A and B", "A, B and C" from display names.
+    String joinNames(array<Client@>@ list) {
+        String names = "";
+        for (uint i = 0; i < list.length(); i++) {
+            if (i > 0) {
+                names += S_COLOR_WHITE + ((i + 1 == list.length()) ? " and " : ", ");
+            }
+            names += displayName(list[i]);
+        }
+        return names + S_COLOR_WHITE;
     }
 
     void updateBaseline() {
@@ -705,22 +728,18 @@ class RatingSystem {
             }
         }
 
-        String why = reason;
+        bool swapped = false;
         if (trySwaps && bestGap > AUTOSWAP_TARGET_POINTS && swapGap >= 0 && swapGap <= AUTOSWAP_TARGET_POINTS) {
             bestGap = swapGap;
             bestMask = swapMask;
+            swapped = true;
             // the swapped pair may have been newcomers moving anyway; only settled players
-            // who changed team get the cooldown and the mention
-            String names = "";
+            // who changed team get the cooldown
             for (uint i = 0; i < n; i++) {
                 bool movedNow = ((swapMask ^ currentMask) & (uint(1) << i)) != 0;
                 if (movedNow && !teamManager.isNewcomer(clients[i])) {
                     teamManager.markSwapped(clients[i]);
-                    names += (names.empty() ? "" : S_COLOR_WHITE + " and ") + displayName(clients[i]);
                 }
-            }
-            if (!names.empty()) {
-                why += names + S_COLOR_WHITE + " swapped teams. ";
             }
         }
 
@@ -728,7 +747,30 @@ class RatingSystem {
             return 0;
         }
 
-        return this.applySplit(clients, mus, bestMask, true, why);
+        // "Swapping A with B and moving C to balance." / "Moving C and D to balance."
+        // The swap pair is named only if both of them actually change team (a newcomer
+        // flip can cancel one side out, which makes it a plain move).
+        uint changed = bestMask ^ currentMask;
+        bool pairMoves = swapped && (changed & (uint(1) << uint(swapA))) != 0 && (changed & (uint(1) << uint(swapB))) != 0;
+        array<Client@> others;
+        for (uint i = 0; i < n; i++) {
+            if ((changed & (uint(1) << i)) != 0 && !(pairMoves && (int(i) == swapA || int(i) == swapB))) {
+                others.insertLast(clients[i]);
+            }
+        }
+        String action = "";
+        if (pairMoves) {
+            action = "Swapping " + displayName(clients[uint(swapA)]) + S_COLOR_WHITE + " with "
+                + displayName(clients[uint(swapB)]) + S_COLOR_WHITE;
+            if (others.length() > 0) {
+                action += " and moving " + this.joinNames(others);
+            }
+        } else {
+            action = "Moving " + this.joinNames(others);
+        }
+        action += " to balance. ";
+
+        return this.applySplit(clients, mus, bestMask, true, reason, action);
     }
 
     int bitCount(uint x) {

@@ -10,6 +10,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 
 ## 2026-12-01
 
+- Automatic balancing messages are clearer: they name everyone being moved ("Swapping X with Y to balance." or "Moving Z to balance.") and end with the new win chance.
 - Sections on the [About](https://jazcash.com/jca/about), [Changes](https://jazcash.com/jca/changes) and [Hall of Fame](https://jazcash.com/jca/hall-of-fame) pages can now be linked to directly: hover a heading and click the `#` to copy a link to it.
 - Every round with 2+ players a side is now rated, including ones where a team with a 90%+ chance wins. Those used to change nothing, which gave the favourites a reason to sit them out. An expected win still only moves ratings a little.
 - Automatic balancing can now swap the same players again in the next round (testing without the 10-round wait).
