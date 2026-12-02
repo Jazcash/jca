@@ -72,14 +72,19 @@ descendants() { local c; for c in $(pgrep -P "$1"); do descendants "$c"; done; e
 #   open on fd 3 for as long as the pair runs, and ffmpeg only ever sees a short gap.
 # - Each reopen writes a fresh WAV header into the data. 16-bit stereo keeps it whole frames (the
 #   header is a multiple of 4 bytes), so it's a sub-millisecond click, not misaligned noise.
-# - Audio gets wall-clock timestamps like x11grab's (-copyts -start_at_zero keeps the two inputs on one
-#   clock), and aresample fills gaps, so a sound restart can't push sound and picture out of sync.
-#   Video timestamps pass through as captured (-fps_mode passthrough): with ffmpeg's default
-#   constant-rate sync it dropped most video frames against the wall-clock audio.
+# - Audio timestamps are plain sample counts. The wave backend paces its writes by the system clock, so
+#   they don't drift from the video. Wall-clock audio timestamps (-use_wallclock_as_timestamps with
+#   -copyts and aresample async) were tried first: ffmpeg fell behind reading the pipe, which sat full,
+#   and the resampler turned that into ~0.4s of sound then ~2s of padded silence, over and over.
 # - ffmpeg never sees EOF on the pipe (fd 3), so it can't end on its own when the client goes and
 #   won't exit on TERM while blocked reading it: stopping the pair always ends with a KILL.
-# - The pipe is ffmpeg's FIRST input: opened second, x11grab started its clock and then waited seconds
-#   for the client's first sound, and the capture never recovered (it stalled ~0.5s every 0.5s).
+# - The pipe is ffmpeg's FIRST input, so the capture starts once sound is flowing and the two start
+#   together. Opened second, x11grab started its clock and then waited seconds for the client's first
+#   sound, and the capture never recovered (it stalled ~0.5s every 0.5s).
+# - Neither input is probed (-probesize 32 -analyzeduration 0). x11grab's default probe reads frames
+#   for up to 5s while the client's sound piles up behind it, and that head start stayed as a backlog
+#   for the whole session (pipe always full, sound seconds behind the picture). A pipe that isn't
+#   sitting at 65536 bytes is the sign it's right.
 # The client and ffmpeg still run as a pair: when either exits, both are stopped and started again.
 FIFO="$HOME/warfork/camera/sound-$STREAM.fifo"
 ALSOFT="$HOME/warfork/camera/alsoft-$STREAM.conf"
@@ -99,12 +104,12 @@ stream_loop() {
         (cd "$INSTALL" && exec env HOME="$CAM_HOME" ALSOFT_CONF="$ALSOFT" LD_PRELOAD="$SHIM" LP_NUM_THREADS=3 \
             nice -n 10 ./warfork.x86_64 "${args[@]}" +connect "$SERVER" 3>&- >/dev/null 2>&1) &
         local client=$!
-        nice -n 10 ffmpeg -nostdin -loglevel warning -copyts -start_at_zero \
-            -thread_queue_size 1024 -use_wallclock_as_timestamps 1 -f wav -i "$FIFO" \
-            -thread_queue_size 64 -f x11grab -draw_mouse 0 -framerate "$FPS" -video_size "${W}x${H}" -i "$DISPLAY+0,0" \
+        nice -n 10 ffmpeg -nostdin -loglevel warning \
+            -probesize 32 -analyzeduration 0 -thread_queue_size 1024 -f wav -i "$FIFO" \
+            -probesize 32 -analyzeduration 0 -thread_queue_size 64 -f x11grab -draw_mouse 0 -framerate "$FPS" -video_size "${W}x${H}" -i "$DISPLAY+0,0" \
             -map 1:v -map 0:a -c:v libx264 -preset veryfast -tune zerolatency -b:v "$BITRATE" -maxrate "$BITRATE" \
             -bufsize 5000k -g "$FPS" -keyint_min "$FPS" -pix_fmt yuv420p -fps_mode:v passthrough \
-            -af aresample=async=1000 -c:a aac -b:a 128k -ar 48000 -max_interleave_delta 200000 -f flv "$MEDIAMTX_RTMP/$STREAM" 3>&- &
+            -c:a aac -b:a 128k -ar 48000 -f flv "$MEDIAMTX_RTMP/$STREAM" 3>&- &
         local ff=$!
         wait -n "$client" "$ff"
         log "client or ffmpeg exited, restarting both in 5s"
@@ -117,8 +122,11 @@ stream_loop() {
 
 # Close the in-game menu the client opens by itself after every map load (camera.as explains why
 # the server can't). live.json's cameraJoined changes each time the camera enters the game.
+# Only a change counts: the value already there is an entry from before this pipeline started, and an
+# Escape pressed then (client still loading) opened the menu instead of closing it.
 menu_closer() {
-    local last="" now win
+    local last now win
+    last=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("cameraJoined", 0))' "$LIVE_JSON" 2>/dev/null)
     while true; do
         sleep 2
         now=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("cameraJoined", 0))' "$LIVE_JSON" 2>/dev/null) || continue
