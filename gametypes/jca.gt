@@ -32,5 +32,6 @@ jca/map-vote.as;
 jca/client-settings.as;
 jca/map-sounds.as;
 jca/camera.as;
+jca/tips.as;
 
 legacy/quake1.as;

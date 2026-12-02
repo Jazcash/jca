@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-02
+- Warmup tips: once per game, about 30 seconds before it starts, chat shows a tip about JCA, such as where to read about ratings, `callvote anon` and `callvote vamp`, or how to donate. A different one each game, in turn.
 - Livestream: chat stays on screen for 10 seconds after the last message, voice chats (vsay) are muted, the stream no longer cuts out for a moment at map changes, and the LIVE badge moved to the top left in place of the "Following" label.
 - The [About page](https://jazcash.com/jca/about) links the JCA thread on the Warfork Discord: please leave feedback there.
 - The [live page](https://jazcash.com/jca/live) now has a livestream above the scoreboard while anyone is on the server. It follows the highest-rated player still alive and switches a couple of seconds after they die. The camera is a spectator called JCA TV; it isn't a player and doesn't count towards votes.

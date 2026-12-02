@@ -13,6 +13,7 @@ The JCA gametype for Warfork is the standard Clan Arena experience with few nota
 - An assist is any damage dealt to an enemy who dies later in the same round, if you didn't get the kill
 - Killer's HP is no longer shown upon your death
 - When a round that came down to a 1v1 ends, chat shows the winner's remaining health, e.g. "Bob survived with 70HP", the number coloured red (75 or less), orange (76-150), yellow (151-225) or green (226 and up)
+- Warmup tips: once per game, about 30 seconds before it starts, chat shows a tip about JCA (links, callvotes, how ratings work). Tips go in order and loop, carrying on from game to game and across map changes; the stream tip only shows while the livestream camera is on
 - The scoreboard shows a country flag next to each player's name: the country set on your Steam profile, or your IP's country if your profile doesn't set one (IP geolocation by [DB-IP](https://db-ip.com), flags from [flag-icons](https://github.com/lipis/flag-icons)). jazcash.com works the countries out and writes them to `stats/jca-countries.txt`; the images are in `assets/jca_flags_v2.pk3` (built by `scripts/build-flags.sh`), which players download when they connect
 - Players are rated per round and their rating is shown in the scoreboard (Skill column)
 - Anyone telefragged as the round countdown starts (on maps with cramped spawns) is respawned straight away

@@ -294,6 +294,7 @@ void GT_ThinkRules() {
     countryFlags.think();
     mapVote.think();
     clientSettings.think();
+    warmupTips.think();
 
     // print count of players alive and show class icon in the HUD
 
@@ -372,6 +373,7 @@ void GT_MatchStateStarted() {
 
     case MATCH_STATE_COUNTDOWN:
         CA_SetUpCountdown();
+        warmupTips.countdownStarted();
         break;
 
     case MATCH_STATE_PLAYTIME:
