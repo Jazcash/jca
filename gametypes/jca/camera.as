@@ -1,0 +1,129 @@
+// Livestream camera: a real game client running headless on the server box (Xvfb + software GL,
+// captured by ffmpeg; see .claude/docs/server.md "Livestream") joins as a spectator, and this file
+// points its chasecam at the highest-rated player still alive.
+//
+// The camera is recognised by its address, not just its name: it connects over loopback, and the
+// engine writes the real address into the "ip" userinfo key (SV_UserinfoChanged), so nobody else can
+// pass as it. Loopback clients also skip Steam auth (SV_Begin_f), which is why it needs no Steam.
+//
+// Target choice: humans before bots, then highest rating mu (unrated players count as the baseline).
+// Once following someone the camera stays on them while they're alive; when they die it keeps
+// showing them for CAMERA_DEATH_HOLD_MS (the engine keeps a dead player as a valid chase target,
+// G_Chase_IsValidTarget), then moves to the best player still alive. During the countdown it
+// always picks the best player, since teams may have just changed.
+
+const uint CAMERA_DEATH_HOLD_MS = 2000;
+
+Cvar g_jca_camera("g_jca_camera", "1", 0);
+Cvar g_jca_camera_name("g_jca_camera_name", "JCA TV", 0);
+
+class CameraDirector {
+    int target = -1;      // playerNum being followed, -1 for none
+    uint diedAt = 0;      // levelTime the target died, 0 while they're alive
+    String joinedAt = ""; // statsNow() when the camera last entered the game ("enterGame"), for live.json
+
+    // The client opens its in-game menu by itself after every map load for spectators (cgame's
+    // "bring up the game menu after reconnecting", cg_view.cpp), and nothing the server sends can close
+    // it. live.json's cameraJoined changes on each entry, and the camera's wrapper script
+    // (scripts/camera.sh) presses Escape once a few seconds later.
+    void enteredGame(Client@ client) {
+        if (this.isCamera(client)) {
+            this.joinedAt = "" + statsNow();
+        }
+    }
+
+    bool isCamera(Client@ client) {
+        if (@client == null || client.isBot() || !g_jca_camera.boolean) {
+            return false;
+        }
+        String ip = client.getUserInfoKey("ip");
+        return ip.substr(0, 4) == "127." && client.name.removeColorTokens() == g_jca_camera_name.string;
+    }
+
+    // The camera's slot, or -1. Only one camera is expected; the first one wins.
+    Client@ camera() {
+        for (int i = 0; i < maxClients; i++) {
+            Client@ client = @G_GetClient(i);
+            if (@client != null && client.state() >= CS_SPAWNED && this.isCamera(client)) {
+                return client;
+            }
+        }
+        return null;
+    }
+
+    bool alive(Client@ client) {
+        if (@client == null || client.state() < CS_SPAWNED) {
+            return false;
+        }
+        if (client.team != TEAM_ALPHA && client.team != TEAM_BETA) {
+            return false;
+        }
+        Entity@ ent = client.getEnt();
+        return !ent.isGhosting() && ent.health > 0;
+    }
+
+    int best() {
+        int bestNum = -1;
+        double bestScore = 0;
+        for (int i = 0; i < maxClients; i++) {
+            Client@ client = @G_GetClient(i);
+            if (!this.alive(client) || this.isCamera(client)) {
+                continue;
+            }
+            double score = ratings.muOf(client) + (client.isBot() ? -1000.0 : 0.0);
+            if (bestNum < 0 || score > bestScore) {
+                bestNum = i;
+                bestScore = score;
+            }
+        }
+        return bestNum;
+    }
+
+    void think() {
+        Client@ cam = this.camera();
+        if (@cam == null) {
+            this.target = -1;
+            return;
+        }
+
+        // the camera never plays
+        if (cam.team != TEAM_SPECTATOR) {
+            teamManager.leaveQueue(cam, false);
+            cam.team = TEAM_SPECTATOR;
+            cam.respawn(true);
+        }
+
+        Client@ current = (this.target >= 0) ? @G_GetClient(this.target) : null;
+        bool keep = this.alive(current);
+        if (keep) {
+            this.diedAt = 0;
+        } else if (@current != null && current.state() >= CS_SPAWNED
+                   && (current.team == TEAM_ALPHA || current.team == TEAM_BETA)) {
+            // just died: hold on them for a moment so the death is on screen
+            if (this.diedAt == 0) {
+                this.diedAt = levelTime;
+            }
+            keep = levelTime - this.diedAt < CAMERA_DEATH_HOLD_MS;
+        }
+        if (caRound.state == CA_ROUNDSTATE_PREROUND) {
+            keep = false;
+        }
+        if (!keep) {
+            int next = this.best();
+            if (next != this.target) {
+                this.diedAt = 0;
+            }
+            this.target = next;
+        }
+
+        // Only point at a living target: while holding on a dead one the engine already shows them,
+        // and if it has dropped them (a ghost isn't a valid chase target) asking again just prints
+        // "Requested chasecam target is not available" to the camera every frame.
+        if (this.alive(@G_GetClient(this.target >= 0 ? this.target : 0)) && this.target >= 0
+            && (!cam.chaseActive || cam.chaseTarget != this.target + 1)) {
+            cam.chaseCam("" + this.target, false);
+        }
+    }
+}
+
+CameraDirector cameraDirector;

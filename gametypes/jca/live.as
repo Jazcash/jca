@@ -9,12 +9,14 @@
 //   roundState ("none" | "countdown" | "round" | "finished" | "post"), round (rounds started this match),
 //   roundTimeMs (time into the current round, 0 outside ROUND), vamp (g_jca_vamp percent),
 //   anon (g_jca_anon mode 0-3; hidden players have name "Anonymous", id "", and skill is "-" for everyone),
-//   maxPerTeam (g_teams_maxplayers),
+//   maxPerTeam (g_teams_maxplayers), camera (the livestream camera client is connected, camera.as),
+//   cameraJoined (unix time the camera last entered the game, 0 if not this map; camera.sh uses it),
 //   teams[]: team (2 alpha, 3 beta), name, score, ping, players[]
 //   specs[]: name, id, ping, queue (position in the join queue from 1, 0 if not queued), bot
 //   players[]: name (with ^colour codes), id (steam id, "" for bots/no Steam), score, k, d, a, dg, dr,
 //              mvp, skill (in-game Skill column without colour codes, "-" if unrated), ping, alive,
-//              ready, bot
+//              ready, bot, cam (the livestream camera is following them)
+//   The camera itself is left out of specs[].
 
 const String LIVE_FILE = "stats/jca-live.json";
 const int LIVE_VERSION = 1;
@@ -72,6 +74,7 @@ class LiveScoreboard {
             + ",\"alive\":" + jsonBool(!ent.isGhosting())
             + ",\"ready\":" + jsonBool(client.isReady())
             + ",\"bot\":" + jsonBool(client.isBot())
+            + ",\"cam\":" + jsonBool(cameraDirector.target == client.playerNum)
             + "}";
     }
 
@@ -103,6 +106,9 @@ class LiveScoreboard {
         Team@ spec = @G_GetTeam(TEAM_SPECTATOR);
         for (int i = 0; @spec.ent(i) != null; i++) {
             Client@ client = spec.ent(i).client;
+            if (cameraDirector.isCamera(client)) {
+                continue;
+            }
             specs += (specs.empty() ? "" : ",") + "{\"name\":" + jsonString(displayName(client))
                 + ",\"id\":" + jsonString(client.isBot() || anon.hides(client) ? "" : client.getUserInfoKey("steam_id"))
                 + ",\"ping\":" + client.ping
@@ -122,6 +128,8 @@ class LiveScoreboard {
             + ",\"vamp\":" + g_jca_vamp.integer
             + ",\"anon\":" + anon.mode()
             + ",\"maxPerTeam\":" + maxPerTeam.integer
+            + ",\"camera\":" + jsonBool(@cameraDirector.camera() != null)
+            + ",\"cameraJoined\":" + (cameraDirector.joinedAt.empty() ? "0" : cameraDirector.joinedAt)
             + ",\"teams\":[" + teams + "]"
             + ",\"specs\":[" + specs + "]}\n";
     }

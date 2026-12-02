@@ -1,0 +1,35 @@
+# mediamtx config for the JCA livestream (see .claude/docs/server.md "Livestream").
+# ffmpeg (scripts/camera.sh) publishes RTMP on localhost; mediamtx repackages it as low-latency HLS,
+# also on localhost only, and jazcash.com proxies /jca/stream/* to it. Nothing here listens publicly.
+# Later, restreaming to Twitch/YouTube is a runOnReady ffmpeg push on the path (no other change).
+logLevel: info
+logDestinations: [stdout]
+
+api: false
+metrics: false
+pprof: false
+playback: false
+rtsp: false
+webrtc: false
+srt: false
+moq: false
+
+rtmp: true
+rtmpAddress: 127.0.0.1:1935
+
+hls: true
+hlsAddress: 127.0.0.1:8888
+hlsAllowOrigins: ["*"]
+hlsTrustedProxies: ["127.0.0.1"]
+hlsAlwaysRemux: true          # keep the muxer running so the first viewer doesn't wait for segments
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s        # camera.sh sends a keyframe every second (-g 30 at 30fps)
+hlsPartDuration: 200ms
+
+pathDefaults:
+  source: publisher
+
+paths:
+  jca: {}       # live server camera
+  jcatest: {}   # test server camera

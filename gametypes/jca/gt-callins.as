@@ -148,6 +148,7 @@ void GT_ScoreEvent(Client@ client, const String& score_event, const String& args
             statsLog.awarded(client, args);
         }
     } else if (score_event == "enterGame") {
+        cameraDirector.enteredGame(client);
         showWelcome(client);
         statsLog.playerJoined(client);
         clientSettings.start(client);
@@ -287,6 +288,7 @@ void GT_ThinkRules() {
     vamp.think();
     anon.think();
     serverTitle.think();
+    cameraDirector.think(); // before liveScoreboard, which reports who the camera follows
     liveScoreboard.think(); // after everything that can move players this frame
     hofAnnouncer.think();
     countryFlags.think();

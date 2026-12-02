@@ -324,6 +324,9 @@ class TeamManager {
 
     // "join" / "join <team>" / "enterqueue"
     void cmdJoin(Client@ client, const String &in argsString) {
+        if (cameraDirector.isCamera(client)) {
+            return; // the livestream camera only spectates (camera.as)
+        }
         String arg = argsString.getToken(0);
         int requested = -1;
         if (!arg.empty()) {

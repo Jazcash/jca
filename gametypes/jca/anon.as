@@ -193,7 +193,8 @@ class AnonMode {
         }
         for (int i = 0; i < maxClients; i++) {
             Client@ client = @G_GetClient(i);
-            if (@client == null || client is leaving || client.state() < CS_CONNECTING || client.isBot()) {
+            if (@client == null || client is leaving || client.state() < CS_CONNECTING || client.isBot()
+                || cameraDirector.isCamera(client)) {
                 continue;
             }
             return; // a human is still here

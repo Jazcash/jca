@@ -118,3 +118,22 @@ It never restarts the server or changes the map; it says what each change needs:
 For anything needing a restart, wait until `scripts/rcon.py who` exits 0 (the script checks and tells you) or Jazcash OKs it.
 
 The env vars `JCA_CFG_INSTALL`, `JCA_CFG_HOME`, `JCA_CFG_SYSTEMD`, `JCA_CFG_SUDO` (empty = no sudo, no daemon-reload) and `JCA_DEPLOY_LOG` point it elsewhere for testing; test in a `git clone` of the repo so the real tag isn't moved.
+
+## Livestream
+
+Being built since 2026-12-02 (Jazcash's request): video of the server on jazcash.com, following the highest-rated player still alive. Test server and `/jca/live-test` first; `/jca/live` only once Jazcash has watched it work. Later restreamed to Twitch/YouTube.
+
+How it works:
+- **Camera client**: `scripts/camera.sh` runs the real Linux client (`~/warfork/server/warfork.x86_64`, same build as the server) on an Xvfb virtual screen, with its own HOME (`~/warfork/camera/home-<stream>`) and the settings in `server/camera/autoexec.cfg`. It connects over loopback, which skips Steam auth, so no Steam account is involved. The gametype's `camera.as` recognises it and drives its chasecam (CLAUDE.md, "Livestream camera"). libqfakeclient was considered and can't work: it has no renderer.
+- **Rendering**: the VPS has no GPU (Cirrus VGA), so it's Mesa llvmpipe. Measured 2026-12-02 on a bot server: default quality got 11-15 fps at 720p on 2-3 cores; the low-quality autoexec holds 30 fps at 720p on ~1.3 cores (480p ~0.8), client RSS ~600MB. `cl_sleep 1` matters: without it the client busy-waits and uses a full core whatever `cl_maxfps` is.
+- **Encoding**: ffmpeg `x11grab` -> x264 veryfast/zerolatency 2.5 Mbit/s, keyframe every second, ~0.2 cores and ~140MB at 720p, pushed as RTMP to mediamtx.
+- **mediamtx** (`~/warfork/camera/mediamtx`, v1.22.0 static binary from GitHub, sha256 checked against the release digest; config `server/camera/mediamtx.yml`): RTMP in on 127.0.0.1:1935, low-latency HLS out on 127.0.0.1:8888 (`/jca/index.m3u8`, `/jcatest/index.m3u8`). Every other protocol is off; MoQ listens publicly by default in this version, so it's disabled explicitly. jazcash.com proxies the HLS (see its CLAUDE.md).
+- Everything in camera.sh runs at nice 10 so the game server wins the CPU.
+
+Gotchas found while prototyping:
+- A `vid_mode` line in the client's autoexec forces a restart into 640x360. Use `vid_width`/`vid_height` only.
+- A window as big as the whole Xvfb screen fails to open and the client silently falls back to 640x360, so the screen is 1920x1080 and ffmpeg captures the window's region at 0,0.
+- When the server's `fs_game` isn't basewf (compile-check-style servers use `jcatest`), the client switches game dir on connect and loads `<fs_game>/config.cfg`, so settings must be in that dir too (camera.sh writes autoexec.cfg into every game dir in the camera's HOME).
+- The client opens its in-game menu after every map load for spectators and the server can't close it; camera.sh presses Escape once per `cameraJoined` change in live.json.
+- `pkill -f warfork` matches your own shell's command line; use `pkill -x warfork.x86_64`.
+- A throwaway bot server crashed with `G_Spawn: no free edicts` after a map change; use `g_scorelimit 0 g_timelimit 0` for long bot tests.

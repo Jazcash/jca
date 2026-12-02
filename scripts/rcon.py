@@ -7,7 +7,7 @@
 The password is read from ~/warfork/server/basewf/server-secrets.cfg (rcon_password; not
 in git, server.cfg execs it), falling back to server.cfg, and is never printed. `who`
 exits 0 when the server is empty or the only human is Jazcash (restart OK under the
-rules in .claude/CLAUDE.md), 1 when anyone else is connected, 2 when the server didn't
+rules in .claude/CLAUDE.md; the livestream camera on 127.x.x.x doesn't count), 1 when anyone else is connected, 2 when the server didn't
 answer.
 """
 import pathlib
@@ -52,7 +52,7 @@ def who() -> int:
     if "num score ping" not in reply:
         print("server didn't answer rcon status (down, restarting or changing map?)")
         return 2
-    humans, bots = [], 0
+    humans, bots, cameras = [], 0, 0
     for line in reply.splitlines():
         m = ROW.match(line)
         if not m:
@@ -60,11 +60,14 @@ def who() -> int:
         if m.group(9) == "BOT":
             bots += 1
             continue
+        if m.group(7).startswith("127."):
+            cameras += 1  # the livestream camera (camera.as) connects over loopback
+            continue
         humans.append((m.group(4).strip(), m.group(5), m.group(3)))
     others = [h for h in humans if h[1] != JAZCASH_STEAM_ID]
     for name, steam_id, ping in humans:
         print(f"{name:<20} steam_id {steam_id:<17} ping {ping}")
-    print(f"{len(humans)} human(s), {bots} bot(s)")
+    print(f"{len(humans)} human(s), {bots} bot(s)" + (f", {cameras} livestream camera" if cameras else ""))
     if others:
         print("RESTART NOT OK: other people are connected (ask Jazcash first)")
         return 1
