@@ -45,6 +45,13 @@ for dir in "$CAM_HOME"/.local/share/warfork-2.1/*/; do
     } > "$dir/autoexec.cfg"
 done
 
+# The live server build only lets Steam-authenticated clients or WarforkTV relays in; the shim marks
+# the camera's connect packet as a TV relay (server/camera/tvconnect.c explains).
+SHIM="$HOME/warfork/camera/tvconnect.so"
+if [ ! -f "$SHIM" ] || [ "$REPO/server/camera/tvconnect.c" -nt "$SHIM" ]; then
+    gcc -O2 -shared -fPIC -Wall -o "$SHIM" "$REPO/server/camera/tvconnect.c" -ldl || exit 1
+fi
+
 pids=()
 killtree() { local c; for c in $(pgrep -P "$1"); do killtree "$c"; done; kill "$1" 2>/dev/null; }
 cleanup() { log "stopping"; for p in "${pids[@]}"; do killtree "$p"; done; exit 0; }
@@ -61,7 +68,7 @@ client_loop() {
         log "starting client -> $SERVER"
         local args=(+set s_module 0 +set vid_width "$W" +set vid_height "$H" +set vid_fullscreen 0)
         [ -n "$PASSWORD" ] && args+=(+set password "$PASSWORD")
-        (cd "$INSTALL" && HOME="$CAM_HOME" LP_NUM_THREADS=3 nice -n 10 ./warfork.x86_64 \
+        (cd "$INSTALL" && HOME="$CAM_HOME" LD_PRELOAD="$SHIM" LP_NUM_THREADS=3 nice -n 10 ./warfork.x86_64 \
             "${args[@]}" +connect "$SERVER" >/dev/null 2>&1)
         log "client exited ($?), restarting in 5s"
         sleep 5

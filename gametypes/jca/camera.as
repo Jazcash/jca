@@ -4,7 +4,8 @@
 //
 // The camera is recognised by its address, not just its name: it connects over loopback, and the
 // engine writes the real address into the "ip" userinfo key (SV_UserinfoChanged), so nobody else can
-// pass as it. Loopback clients also skip Steam auth (SV_Begin_f), which is why it needs no Steam.
+// pass as it. It has no Steam, and the live build (82128e31) only skips Steam auth for WarforkTV
+// relays, so it connects flagged as one (server/camera/tvconnect.c); client.tv is true for it.
 //
 // Target choice: humans before bots, then highest rating mu (unrated players count as the baseline).
 // Once following someone the camera stays on them while they're alive; when they die it keeps
@@ -37,7 +38,7 @@ class CameraDirector {
             return false;
         }
         String ip = client.getUserInfoKey("ip");
-        return ip.substr(0, 4) == "127." && client.name.removeColorTokens() == g_jca_camera_name.string;
+        return client.tv && ip.substr(0, 4) == "127." && client.name.removeColorTokens() == g_jca_camera_name.string;
     }
 
     // The camera's slot, or -1. Only one camera is expected; the first one wins.

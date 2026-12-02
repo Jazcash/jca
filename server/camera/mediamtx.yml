@@ -18,7 +18,7 @@ rtmp: true
 rtmpAddress: 127.0.0.1:1935
 
 hls: true
-hlsAddress: 127.0.0.1:8888
+hlsAddress: 127.0.0.1:8897      # not 8888: Caddy proxies jazcash.com/spotify/* there
 hlsAllowOrigins: ["*"]
 hlsTrustedProxies: ["127.0.0.1"]
 hlsAlwaysRemux: true          # keep the muxer running so the first viewer doesn't wait for segments
