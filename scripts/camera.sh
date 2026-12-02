@@ -67,25 +67,17 @@ descendants() { local c; for c in $(pgrep -P "$1"); do descendants "$c"; done; e
 
 # The client's sound goes to ffmpeg through a named pipe: OpenAL Soft's "wave" backend (alsoft.conf,
 # picked by ALSOFT_CONF) writes the mixed output there in real time, so no sound server is needed.
-# - The client reopens the pipe whenever its sound system restarts (s_restart, a latched sound cvar
-#   changing at startup), and a reader seeing the writer close gets EOF; so this script holds the pipe
-#   open on fd 3 for as long as the pair runs, and ffmpeg only ever sees a short gap.
-# - Each reopen writes a fresh WAV header into the data. 16-bit stereo keeps it whole frames (the
-#   header is a multiple of 4 bytes), so it's a sub-millisecond click, not misaligned noise.
-# - Audio timestamps are plain sample counts. The wave backend paces its writes by the system clock, so
-#   they don't drift from the video. Wall-clock audio timestamps (-use_wallclock_as_timestamps with
-#   -copyts and aresample async) were tried first: ffmpeg fell behind reading the pipe, which sat full,
-#   and the resampler turned that into ~0.4s of sound then ~2s of padded silence, over and over.
-# - ffmpeg never sees EOF on the pipe (fd 3), so it can't end on its own when the client goes and
-#   won't exit on TERM while blocked reading it: stopping the pair always ends with a KILL.
-# - The pipe is ffmpeg's FIRST input, so the capture starts once sound is flowing and the two start
-#   together. Opened second, x11grab started its clock and then waited seconds for the client's first
-#   sound, and the capture never recovered (it stalled ~0.5s every 0.5s).
-# - Neither input is probed (-probesize 32 -analyzeduration 0). x11grab's default probe reads frames
-#   for up to 5s while the client's sound piles up behind it, and that head start stayed as a backlog
-#   for the whole session (pipe always full, sound seconds behind the picture). A pipe that isn't
-#   sitting at 65536 bytes is the sign it's right.
-# The client and ffmpeg still run as a pair: when either exits, both are stopped and started again.
+# camera/audio-relay.py reads the pipe and feeds ffmpeg raw samples; its docstring explains why
+# (sound and picture start together, the client never blocks, sound restarts and WAV headers).
+# - The audio is ffmpeg's FIRST input. Opened second, x11grab started its clock and then waited for
+#   the first sound, and the capture never recovered (it stalled ~0.5s every 0.5s).
+# - Neither input is probed (-probesize 32 -analyzeduration 0): x11grab's default probe reads frames
+#   for up to 5s.
+# - Audio timestamps are plain sample counts; the wave backend paces itself by the system clock, so
+#   they don't drift from the video. Wall-clock audio timestamps (-use_wallclock_as_timestamps,
+#   -copyts, aresample async) were tried and turned a backlog into ~0.4s of sound then ~2s of silence.
+#   Video timestamps pass through as captured (-fps_mode passthrough).
+# The client and relay+ffmpeg run as a pair: when either exits, everything is stopped and restarted.
 FIFO="$HOME/warfork/camera/sound-$STREAM.fifo"
 ALSOFT="$HOME/warfork/camera/alsoft-$STREAM.conf"
 setup_sound() {
@@ -96,26 +88,27 @@ setup_sound() {
 
 stream_loop() {
     trap 'exit 0' INT TERM   # stop_pipeline: end here, don't start a new pair
+    local me=$BASHPID kids
     local args=(+set s_module 1 +set vid_width "$W" +set vid_height "$H" +set vid_fullscreen 0)
     [ -n "$PASSWORD" ] && args+=(+set password "$PASSWORD")
     while true; do
-        exec 3<>"$FIFO"   # fresh pipe each time: leftover data goes when every end is closed
         log "starting client -> $SERVER and ffmpeg -> $MEDIAMTX_RTMP/$STREAM"
         (cd "$INSTALL" && exec env HOME="$CAM_HOME" ALSOFT_CONF="$ALSOFT" LD_PRELOAD="$SHIM" LP_NUM_THREADS=3 \
-            nice -n 10 ./warfork.x86_64 "${args[@]}" +connect "$SERVER" 3>&- >/dev/null 2>&1) &
+            nice -n 10 ./warfork.x86_64 "${args[@]}" +connect "$SERVER" >/dev/null 2>&1) &
         local client=$!
-        nice -n 10 ffmpeg -nostdin -loglevel warning \
-            -probesize 32 -analyzeduration 0 -thread_queue_size 1024 -f wav -i "$FIFO" \
-            -probesize 32 -analyzeduration 0 -thread_queue_size 64 -f x11grab -draw_mouse 0 -framerate "$FPS" -video_size "${W}x${H}" -i "$DISPLAY+0,0" \
+        python3 -I "$REPO/camera/audio-relay.py" "$FIFO" | nice -n 10 ffmpeg -nostdin -loglevel warning \
+            -probesize 32 -analyzeduration 0 -thread_queue_size 1024 -f s16le -ar 48000 -ac 2 -i pipe:0 \
+            -probesize 32 -analyzeduration 0 -thread_queue_size 64 -f x11grab -draw_mouse 0 -framerate "$FPS" \
+            -video_size "${W}x${H}" -i "$DISPLAY+0,0" \
             -map 1:v -map 0:a -c:v libx264 -preset veryfast -tune zerolatency -b:v "$BITRATE" -maxrate "$BITRATE" \
             -bufsize 5000k -g "$FPS" -keyint_min "$FPS" -pix_fmt yuv420p -fps_mode:v passthrough \
-            -c:a aac -b:a 128k -ar 48000 -f flv "$MEDIAMTX_RTMP/$STREAM" 3>&- &
+            -c:a aac -b:a 128k -ar 48000 -f flv "$MEDIAMTX_RTMP/$STREAM" &
         local ff=$!
         wait -n "$client" "$ff"
         log "client or ffmpeg exited, restarting both in 5s"
-        kill $(descendants "$client") $(descendants "$ff") 2>/dev/null; sleep 2
-        kill -9 $(descendants "$client") $(descendants "$ff") 2>/dev/null
-        exec 3>&-
+        # everything this loop started: the client, ffmpeg and the relay (not in $ff: it's earlier in the pipe)
+        kids=$(for c in $(pgrep -P "$me"); do descendants "$c"; done)
+        kill $kids 2>/dev/null; sleep 2; kill -9 $kids 2>/dev/null
         sleep 3
     done
 }

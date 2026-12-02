@@ -123,7 +123,8 @@ server/           The live server's config files, deployed by scripts/deploy-con
   systemd/          -> /etc/systemd/system/ (warfork.service, warfork.service.d/memory.conf)
   systemd/ also has warfork-mediamtx.service and warfork-camera.service (the livestream)
 camera/           Livestream files used in place from this checkout (not by deploy-config): autoexec.cfg for the
-                  camera client, mediamtx.yml, tvconnect.c (LD_PRELOAD shim, see CLAUDE.md "Livestream camera")
+                  camera client, mediamtx.yml, tvconnect.c (LD_PRELOAD shim, see CLAUDE.md "Livestream camera"),
+                  audio-relay.py (client sound pipe -> ffmpeg, keeps sound in sync; docs/server.md#livestream)
 assets/           Paks the server needs, deployed to ~/warfork/server/basewf by scripts/deploy.sh.
                   jca_flags_v2.pk3: flag images (scripts/build-flags.sh builds it)
                   jca_mapvote_v7.pk3: map vote page (v6 kept: it's live until v7 is) (scripts/build-mapvote-pak.sh builds it)
