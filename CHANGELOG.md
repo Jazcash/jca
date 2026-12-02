@@ -10,6 +10,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 
 ## 2026-12-02
 - The [live page](https://jazcash.com/jca/live) now has a livestream above the scoreboard while anyone is on the server. It follows the highest-rated player still alive and switches a couple of seconds after they die. The camera is a spectator called JCA TV; it isn't a player and doesn't count towards votes.
+- The livestream shows how many people are watching it (top right of the video). The Live page puts the stream and scoreboard side by side on wide screens.
 - On the livestream, the team of the player being followed is always green and the enemy team red.
 - The livestream now has game sound. It starts muted (browsers only autoplay muted video): unmute it with the player's volume button.
 
