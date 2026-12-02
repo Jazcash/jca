@@ -168,6 +168,33 @@ chat_holder() {
     done
 }
 
+# Restart the client when the server hasn't seen the camera for CAMERA_LOST_SECS while live.json is
+# fresh. On 2026-12-02 the client disconnected itself mid-round (the server logged a plain
+# "JCA TV disconnected", no kick or timeout) and then sat on its last frame without drawing or
+# reconnecting, so the stream showed one still frame and the site said offline until it was killed by
+# hand. Map changes only hide the camera for a few seconds. The client's console goes to
+# <camera HOME>/.local/share/warfork-2.1/basewf/jcatv-console.log (autoexec.cfg) for the next one.
+CAMERA_LOST_SECS=90
+camera_watchdog() {
+    local lost=0 state
+    while true; do
+        sleep 15
+        state=$(python3 -I -c '
+import json, sys, time
+d = json.load(open(sys.argv[1]))
+if time.time() - d.get("t", 0) > 15: print("stale")
+else: print("ok" if d.get("camera") else "lost")' "$LIVE_JSON" 2>/dev/null) || state=stale
+        case "$state" in
+            ok) lost=0 ;;
+            lost) lost=$((lost + 15)) ;;
+        esac
+        if [ "$lost" -ge "$CAMERA_LOST_SECS" ]; then
+            log "the server hasn't seen the camera for ${lost}s: restarting the client"
+            pkill -f "warfork\.x86_64 .*\+connect $SERVER\$"; lost=0
+        fi
+    done
+}
+
 start_pipeline() {
     log "starting the stream"
     write_configs
@@ -179,6 +206,7 @@ start_pipeline() {
     stream_loop & pids+=($!)
     menu_closer & pids+=($!)
     chat_holder & pids+=($!)
+    camera_watchdog & pids+=($!)
 }
 
 stop_pipeline() {
