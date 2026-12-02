@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-02
+- Automatic balancing swaps a pair of players in more lopsided games: when a team is 80% or more favoured, a swap now also goes ahead if it at least halves the gap (95% to 72.5%, say), not only when it gets the game to 67.5%. A 95% game stayed that way because the best swap reached 67.65%.
 - Warmup tips: once per game, about 30 seconds before it starts, chat shows a tip about JCA, such as where to read about ratings, `callvote anon` and `callvote vamp`, or how to donate. A different one each game, in turn.
 - Livestream: chat stays on screen for 10 seconds after the last message, voice chats (vsay) are muted, the stream no longer cuts out for a moment at map changes, and the LIVE badge moved to the top left in place of the "Following" label.
 - The [About page](https://jazcash.com/jca/about) links the JCA thread on the Warfork Discord: please leave feedback there.

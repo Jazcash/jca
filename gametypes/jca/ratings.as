@@ -59,6 +59,8 @@ const uint AUTOBALANCE_MAX_MOVABLE = 10;        // search limit (2^10 splits)
 const double AUTOSWAP_TRIGGER_POINTS = 60.0; // 80% - 20% or worse
 const double AUTOSWAP_TARGET_POINTS = 35.0;  // only if it gets to 67.5% - 32.5% or better
 // (was 20, i.e. 60%: in a 3v3 at 97% the best swap reached 67% and was refused, 2026-11-30)
+const double AUTOSWAP_MIN_CUT = 0.5;         // ...or if it at least halves the gap (2026-12-02: a 3v4 at
+// 95% stayed that way because the best swap reached 67.65%, just short of the target)
 const int AUTOSWAP_COOLDOWN_ROUNDS = 0;      // a swapped player isn't swapped again for this many rounds
 // (0 = no cooldown: Jazcash is testing without it since 2026-12-01; it was 10)
 
@@ -619,7 +621,8 @@ class RatingSystem {
     // Last resort for lopsided games: if one team is AUTOSWAP_TRIGGER_POINTS or more
     // favoured (80%) and moving newcomers can't get it within AUTOSWAP_TARGET_POINTS (67.5%),
     // one pair of players may also swap teams (on top of any newcomer moves), as long as
-    // that gets it within 67.5% and neither was swapped in the last AUTOSWAP_COOLDOWN_ROUNDS.
+    // that gets it within 67.5% (or at least halves the gap, AUTOSWAP_MIN_CUT) and neither
+    // was swapped in the last AUTOSWAP_COOLDOWN_ROUNDS.
     int balanceNewcomers(const String &in reason) {
         array<Client@> clients;
         array<double> mus;
@@ -729,7 +732,8 @@ class RatingSystem {
         }
 
         bool swapped = false;
-        if (trySwaps && bestGap > AUTOSWAP_TARGET_POINTS && swapGap >= 0 && swapGap <= AUTOSWAP_TARGET_POINTS) {
+        bool swapFair = swapGap >= 0 && (swapGap <= AUTOSWAP_TARGET_POINTS || swapGap <= currentGap * AUTOSWAP_MIN_CUT);
+        if (trySwaps && bestGap > AUTOSWAP_TARGET_POINTS && swapFair && swapGap < bestGap) {
             bestGap = swapGap;
             bestMask = swapMask;
             swapped = true;
