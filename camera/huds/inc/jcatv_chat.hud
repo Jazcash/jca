@@ -1,0 +1,17 @@
+// JCA TV chat: the stock inc/chat.hud without the black box and typing bubble it draws while
+// %CHAT_MODE is set. camera.sh sets con_messageMode (= %CHAT_MODE) for a while after each chat
+// message so the chat stays on screen longer than the client's hard-coded 3 seconds
+// (cgame GAMECHAT_NOTIFY_TIME); see .claude/docs/server.md "Livestream".
+setFontFamily con_fontSystem
+setFontSize %VIDHEIGHT / 50
+
+setAlign 1 1
+setSize #WIDTH - 20 * 1.333 * %VIDHEIGHT / %VIDWIDTH, 130
+setCursor 10 * 1.333 * %VIDHEIGHT / %VIDWIDTH, 85
+moveCursor 0, 305
+if %CHASING != #NOTSET
+	moveCursor 0, -30
+endif
+
+setColor 0 0 0 0
+drawChat 7 * 1.333 * %VIDHEIGHT / %VIDWIDTH, 6, "gfx/2d/chat1"

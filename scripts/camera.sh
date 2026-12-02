@@ -51,6 +51,7 @@ write_configs() {
         { cat "$REPO/camera/autoexec.cfg"
           printf 'set vid_width %s\nset vid_height %s\nset vid_fullscreen 0\nset vid_xpos 0\nset vid_ypos 0\n' "$W" "$H"
         } > "$dir/autoexec.cfg"
+        cp -r "$REPO/camera/huds" "$dir/"   # its own HUD (loose files are fine on a pure server)
     done
 }
 
@@ -135,6 +136,38 @@ menu_closer() {
     done
 }
 
+# Keep chat on screen for CHAT_HOLD_SECS after each chat message. The client hides a chat line after a
+# hard-coded 3s (cgame GAMECHAT_NOTIFY_TIME) unless chat is open (con_messageMode, set while typing),
+# when it shows the whole recent history. So: watch the server's console log for chat lines and press
+# F11 (bound to con_messageMode 1 in autoexec.cfg), then F12 (0) once it's been quiet for
+# CHAT_HOLD_SECS. The camera's HUD (camera/huds) doesn't draw the typing box. The client's own log
+# can't be used: cgame prints chat with Con_PrintSilent, which skips the log file. The server log
+# needs logconsole_flush 1 (server.cfg), or lines arrive in batches. Lines the camera sees:
+# "<name>^2: text" (public, vsays too) and "^3[SPEC]^7<name>^3: text"; "[TEAM]" chat only reaches a team.
+CHAT_HOLD_SECS=10
+SERVER_LOG="$(dirname "$(dirname "$LIVE_JSON")")/wfconsole.log"
+press_key() {
+    local win
+    win=$(xdotool search --name Warfork 2>/dev/null | head -1)
+    [ -n "$win" ] && { xdotool windowfocus "$win" 2>/dev/null; xdotool key --window "$win" "$1"; }
+}
+chat_holder() {
+    local open=0 last=0 line rc
+    tail -n0 -F "$SERVER_LOG" 2>/dev/null | while true; do
+        IFS= read -r -t 1 line; rc=$?
+        if [ $rc -eq 0 ]; then
+            if [[ ( $line == *'^2: '* && $line != *'[TEAM]'* ) || $line == '^3[SPEC]'*'^3: '* ]]; then
+                press_key F11; open=1; last=$SECONDS
+            fi
+        elif [ $rc -le 128 ]; then
+            break   # tail ended
+        fi
+        if [ $open = 1 ] && (( SECONDS - last >= CHAT_HOLD_SECS )); then
+            press_key F12; open=0
+        fi
+    done
+}
+
 start_pipeline() {
     log "starting the stream"
     write_configs
@@ -145,6 +178,7 @@ start_pipeline() {
     setup_sound
     stream_loop & pids+=($!)
     menu_closer & pids+=($!)
+    chat_holder & pids+=($!)
 }
 
 stop_pipeline() {
