@@ -20,7 +20,7 @@ const array<String> TIPS = {
     "Leave JCA questions and feedback in the JCA thread on the official Warfork Discord",
     "Only rounds with 2 or more players on each team are rated, to stop rating manipulation",
     "Hall of Fame awards are only given in rated rounds",
-    "Leaving a round after Fight! still affects your rating: you get your team's result",
+    "Leaving a round after Fight! will still be rated as if you played the round",
     "Anonymous mode can be enabled with {callvote anon 2}",
     "Visit {jazcash.com/jca/changes} to read about the latest JCA changes",
     "Vampiric mode can be enabled with {callvote vamp 30} (30% lifesteal). Vamp rounds aren't rated",
