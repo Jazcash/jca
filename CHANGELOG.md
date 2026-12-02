@@ -8,6 +8,9 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
+## 2026-12-02
+- The [live page](https://jazcash.com/jca/live) now has a livestream above the scoreboard while anyone is on the server. It follows the highest-rated player still alive and switches a couple of seconds after they die. The camera is a spectator called JCA TV; it isn't a player and doesn't count towards votes.
+
 ## 2026-12-01
 - [Round pages](https://jazcash.com/jca/rounds) show each player's rating change to one decimal place (e.g. +0.3), the same as the in-game message, instead of rounding it to a whole number.
 
