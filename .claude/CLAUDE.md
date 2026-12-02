@@ -144,7 +144,7 @@ scripts/
   deploy-config.sh  Deploy a commit's server/ configs to the live server (see Deployment)
   compile-check.sh  Compile the gametype on a throwaway server (port 44490)
   rcon.py           rcon to the live server; `rcon.py who` says whether a restart is OK
-  camera.sh         Livestream camera: Xvfb + game client + ffmpeg to mediamtx (docs/server.md#livestream)
+  camera.sh         Livestream camera: Xvfb + game client (sound through a pipe) + ffmpeg to mediamtx (docs/server.md#livestream)
   restart-when-empty.sh One-shot cron job: restart (and optionally move paks out) once the server is empty
   build-flags.sh    Builds assets/jca_flags_v*.pk3
   build-mapvote-pak.sh Builds assets/jca_mapvote_v*.pk3 (the vote page)

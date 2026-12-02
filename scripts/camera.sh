@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Livestream camera: runs a real Warfork client on a virtual screen, connected to a JCA server as the
-# spectator "JCA TV", and streams the screen to mediamtx over RTMP. The gametype (camera.as) points its
+# spectator "JCA TV", and streams the screen and its sound to mediamtx over RTMP. The gametype (camera.as) points its
 # chasecam at the highest-rated player still alive. See .claude/docs/server.md "Livestream".
 #
 #   scripts/camera.sh [--server 127.0.0.1:44400] [--password <join password>] [--stream jca]
@@ -65,27 +65,51 @@ pids=()
 # a process and all its descendants; stop_pipeline TERMs them, then KILLs whatever is left (ffmpeg can hang in x11grab once Xvfb is gone)
 descendants() { local c; for c in $(pgrep -P "$1"); do descendants "$c"; done; echo "$1"; }
 
-client_loop() {
-    while true; do
-        log "starting client -> $SERVER"
-        local args=(+set s_module 0 +set vid_width "$W" +set vid_height "$H" +set vid_fullscreen 0)
-        [ -n "$PASSWORD" ] && args+=(+set password "$PASSWORD")
-        (cd "$INSTALL" && HOME="$CAM_HOME" LD_PRELOAD="$SHIM" LP_NUM_THREADS=3 nice -n 10 ./warfork.x86_64 \
-            "${args[@]}" +connect "$SERVER" >/dev/null 2>&1)
-        log "client exited ($?), restarting in 5s"
-        sleep 5
-    done
+# The client's sound goes to ffmpeg through a named pipe: OpenAL Soft's "wave" backend (alsoft.conf,
+# picked by ALSOFT_CONF) writes the mixed output there in real time, so no sound server is needed.
+# - The client reopens the pipe whenever its sound system restarts (s_restart, a latched sound cvar
+#   changing at startup), and a reader seeing the writer close gets EOF; so this script holds the pipe
+#   open on fd 3 for as long as the pair runs, and ffmpeg only ever sees a short gap.
+# - Each reopen writes a fresh WAV header into the data. 16-bit stereo keeps it whole frames (the
+#   header is a multiple of 4 bytes), so it's a sub-millisecond click, not misaligned noise.
+# - Audio gets wall-clock timestamps like x11grab's (-copyts -start_at_zero keeps the two inputs on one
+#   clock), and aresample fills gaps, so a sound restart can't push sound and picture out of sync.
+#   Video timestamps pass through as captured (-fps_mode passthrough): with ffmpeg's default
+#   constant-rate sync it dropped most video frames against the wall-clock audio.
+# - ffmpeg never sees EOF on the pipe (fd 3), so it can't end on its own when the client goes and
+#   won't exit on TERM while blocked reading it: stopping the pair always ends with a KILL.
+# The client and ffmpeg still run as a pair: when either exits, both are stopped and started again.
+FIFO="$HOME/warfork/camera/sound-$STREAM.fifo"
+ALSOFT="$HOME/warfork/camera/alsoft-$STREAM.conf"
+setup_sound() {
+    [ -p "$FIFO" ] || { rm -f "$FIFO"; mkfifo -m 600 "$FIFO"; }
+    printf '[general]\ndrivers = wave\nfrequency = 48000\nchannels = stereo\nsample-type = int16\n[wave]\nfile = %s\n' \
+        "$FIFO" > "$ALSOFT"
 }
 
-ffmpeg_loop() {
+stream_loop() {
+    trap 'exit 0' INT TERM   # stop_pipeline: end here, don't start a new pair
+    local args=(+set s_module 1 +set vid_width "$W" +set vid_height "$H" +set vid_fullscreen 0)
+    [ -n "$PASSWORD" ] && args+=(+set password "$PASSWORD")
     while true; do
-        sleep 5
-        log "starting ffmpeg -> $MEDIAMTX_RTMP/$STREAM"
-        nice -n 10 ffmpeg -nostdin -loglevel warning -f x11grab -draw_mouse 0 -framerate "$FPS" \
-            -video_size "${W}x${H}" -i "$DISPLAY+0,0" \
-            -c:v libx264 -preset veryfast -tune zerolatency -b:v "$BITRATE" -maxrate "$BITRATE" -bufsize 5000k \
-            -g "$FPS" -keyint_min "$FPS" -pix_fmt yuv420p -f flv "$MEDIAMTX_RTMP/$STREAM"
-        log "ffmpeg exited ($?)"
+        exec 3<>"$FIFO"   # fresh pipe each time: leftover data goes when every end is closed
+        log "starting client -> $SERVER and ffmpeg -> $MEDIAMTX_RTMP/$STREAM"
+        (cd "$INSTALL" && exec env HOME="$CAM_HOME" ALSOFT_CONF="$ALSOFT" LD_PRELOAD="$SHIM" LP_NUM_THREADS=3 \
+            nice -n 10 ./warfork.x86_64 "${args[@]}" +connect "$SERVER" 3>&- >/dev/null 2>&1) &
+        local client=$!
+        nice -n 10 ffmpeg -nostdin -loglevel warning -copyts -start_at_zero \
+            -f x11grab -draw_mouse 0 -framerate "$FPS" -video_size "${W}x${H}" -i "$DISPLAY+0,0" \
+            -thread_queue_size 1024 -use_wallclock_as_timestamps 1 -f wav -i "$FIFO" \
+            -map 0:v -map 1:a -c:v libx264 -preset veryfast -tune zerolatency -b:v "$BITRATE" -maxrate "$BITRATE" \
+            -bufsize 5000k -g "$FPS" -keyint_min "$FPS" -pix_fmt yuv420p -fps_mode:v passthrough \
+            -af aresample=async=1000 -c:a aac -b:a 128k -ar 48000 -f flv "$MEDIAMTX_RTMP/$STREAM" 3>&- &
+        local ff=$!
+        wait -n "$client" "$ff"
+        log "client or ffmpeg exited, restarting both in 5s"
+        kill $(descendants "$client") $(descendants "$ff") 2>/dev/null; sleep 2
+        kill -9 $(descendants "$client") $(descendants "$ff") 2>/dev/null
+        exec 3>&-
+        sleep 3
     done
 }
 
@@ -115,8 +139,8 @@ start_pipeline() {
     # client falls back to 640x360.
     nice -n 10 Xvfb "$DISPLAY" -screen 0 1920x1080x24 -nolisten tcp >/dev/null 2>&1 & pids+=($!)
     sleep 1
-    client_loop & pids+=($!)
-    ffmpeg_loop & pids+=($!)
+    setup_sound
+    stream_loop & pids+=($!)
     menu_closer & pids+=($!)
 }
 
