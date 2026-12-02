@@ -12,7 +12,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 - The [live page](https://jazcash.com/jca/live) now has a livestream above the scoreboard while anyone is on the server. It follows the highest-rated player still alive and switches a couple of seconds after they die. The camera is a spectator called JCA TV; it isn't a player and doesn't count towards votes.
 - The livestream shows how many people are watching it (top right of the video). The Live page puts the stream and scoreboard side by side on wide screens.
 - On the livestream, the team of the player being followed is always green and the enemy team red.
-- The livestream now has game sound. It starts muted (browsers only autoplay muted video): unmute it with the player's volume button.
+- The livestream now has game sound, on by default, and the player remembers your mute and volume settings. If your browser blocks sound before you've clicked anything on the site, it plays muted until your first click or key press.
 
 ## 2026-12-01
 - [Round pages](https://jazcash.com/jca/rounds) show each player's rating change to one decimal place (e.g. +0.3), the same as the in-game message, instead of rounding it to a whole number.
