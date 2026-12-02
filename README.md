@@ -1,5 +1,7 @@
 # JCA
 
+Please leave JCA feedback in the [JCA thread](https://discord.com/channels/320733227570429963/1575804072840134858) on the [Warfork Discord server](https://discord.gg/warfork-320733227570429963).
+
 The JCA gametype for Warfork is the standard Clan Arena experience with few notable differences:
 
 - Armor is removed, total health is 300. Stock CA's 100 HP + 150 armor is worth 250: Warfork armor takes 66% of each hit and loses 0.66 per point of damage, so each armor point stops exactly one point of damage
