@@ -5,7 +5,7 @@
 // The camera is recognised by its address, not just its name: it connects over loopback, and the
 // engine writes the real address into the "ip" userinfo key (SV_UserinfoChanged), so nobody else can
 // pass as it. It has no Steam, and the live build (82128e31) only skips Steam auth for WarforkTV
-// relays, so it connects flagged as one (server/camera/tvconnect.c); client.tv is true for it.
+// relays, so it connects flagged as one (camera/tvconnect.c); client.tv is true for it.
 //
 // Target choice: humans before bots, then highest rating mu (unrated players count as the baseline).
 // Once following someone the camera stays on them while they're alive; when they die it keeps

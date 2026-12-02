@@ -1,0 +1,22 @@
+# Livestream camera: a headless game client spectating the live server, streamed to mediamtx.
+# Only runs the client while humans are on (scripts/camera.sh; .claude/docs/server.md "Livestream").
+# Caps keep it from ever starving the game server: everything in it already runs at nice 10.
+[Unit]
+Description=JCA livestream camera
+After=warfork.service warfork-mediamtx.service
+Wants=warfork-mediamtx.service
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/warfork/jca
+ExecStart=/home/ubuntu/warfork/jca/scripts/camera.sh --stream jca
+Restart=on-failure
+RestartSec=10
+Nice=10
+CPUQuota=250%
+MemoryMax=1200M
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target
