@@ -78,6 +78,8 @@ descendants() { local c; for c in $(pgrep -P "$1"); do descendants "$c"; done; e
 #   constant-rate sync it dropped most video frames against the wall-clock audio.
 # - ffmpeg never sees EOF on the pipe (fd 3), so it can't end on its own when the client goes and
 #   won't exit on TERM while blocked reading it: stopping the pair always ends with a KILL.
+# - The pipe is ffmpeg's FIRST input: opened second, x11grab started its clock and then waited seconds
+#   for the client's first sound, and the capture never recovered (it stalled ~0.5s every 0.5s).
 # The client and ffmpeg still run as a pair: when either exits, both are stopped and started again.
 FIFO="$HOME/warfork/camera/sound-$STREAM.fifo"
 ALSOFT="$HOME/warfork/camera/alsoft-$STREAM.conf"
@@ -98,11 +100,11 @@ stream_loop() {
             nice -n 10 ./warfork.x86_64 "${args[@]}" +connect "$SERVER" 3>&- >/dev/null 2>&1) &
         local client=$!
         nice -n 10 ffmpeg -nostdin -loglevel warning -copyts -start_at_zero \
-            -f x11grab -draw_mouse 0 -framerate "$FPS" -video_size "${W}x${H}" -i "$DISPLAY+0,0" \
             -thread_queue_size 1024 -use_wallclock_as_timestamps 1 -f wav -i "$FIFO" \
-            -map 0:v -map 1:a -c:v libx264 -preset veryfast -tune zerolatency -b:v "$BITRATE" -maxrate "$BITRATE" \
+            -thread_queue_size 64 -f x11grab -draw_mouse 0 -framerate "$FPS" -video_size "${W}x${H}" -i "$DISPLAY+0,0" \
+            -map 1:v -map 0:a -c:v libx264 -preset veryfast -tune zerolatency -b:v "$BITRATE" -maxrate "$BITRATE" \
             -bufsize 5000k -g "$FPS" -keyint_min "$FPS" -pix_fmt yuv420p -fps_mode:v passthrough \
-            -af aresample=async=1000 -c:a aac -b:a 128k -ar 48000 -f flv "$MEDIAMTX_RTMP/$STREAM" 3>&- &
+            -af aresample=async=1000 -c:a aac -b:a 128k -ar 48000 -max_interleave_delta 200000 -f flv "$MEDIAMTX_RTMP/$STREAM" 3>&- &
         local ff=$!
         wait -n "$client" "$ff"
         log "client or ffmpeg exited, restarting both in 5s"
