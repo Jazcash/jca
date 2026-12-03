@@ -157,7 +157,8 @@ Public but unlinked; meant to replace the livestream eventually. Nothing of it i
 
 - `warfork-webrelay.service`: stock `wftv_server.x86_64` (WarforkTV relay) with HOME `~/warfork-web/tvhome`
   (its `tvserver_autoexec.cfg` there overrides the install's), on 127.0.0.1:44491 only, `tv_public 0`,
-  connected to 127.0.0.1:44400 as "JCA Web Relay". It takes one of the live server's `sv_maxmvclients` (4)
+  connected to 127.0.0.1:44400 as "JCA Web Relay". `+set tv_maxmvclients 64` in its unit (the default 4 can
+  only be raised at startup): past that many, browser viewers get the relay's single view and can't pick players. It takes one of the live server's `sv_maxmvclients` (4)
   slots, like the camera. The gametype leaves it out of human counts through `isBroadcaster` (camera.as);
   before that existed it counted as a map-vote voter and showed in live.json `specs`.
 - Source and build: `~/warfork-web/src`, a sparse checkout of warfork-qfusion on the local branch
@@ -175,6 +176,13 @@ Public but unlinked; meant to replace the livestream eventually. Nothing of it i
   built by `cd ~/warfork-web/src && nice python3 web/bundles.py /var/www/jca-webclient --pk3-dir
   ~/warfork/server/basewf --always "jca_*.pk3" all` from the server's paks plus the base data in `src/assets`
   (caches in `src/build-web`). Re-run it after adding map paks.
+- The browser client connects as a WarforkTV client (`cl_tvconnect`, connect type bit 1) and asks for multiview
+  (`web/autoexec.cfg`), so it gets every player's view and picks one locally. Until 2026-12-03 it did neither and
+  only ever saw the relay's own view.
+- Viewer controls (2026-12-03): clicking into the view lets the visitor step through players with the mouse wheel
+  (the page stops steering it until they click outside); scoreboard eyes (red: on screen) switch to a living player
+  until they die, by live.json players[].num; a "Free cam" button flies the cgame's demo free fly camera around
+  (`freecam`; WASD, Space/C, Shift; a click captures the mouse to look around).
 - The page steers the embedded client with postMessage: it follows live.json `follow` (the camera director's
   pick, camera.as) first person through the client's `chaseplayer <playerNum>` command (a TV viewer has every
   player's view and picks locally), sets the volume (10% default, cookie `jcaClientAudio`) and gets told
