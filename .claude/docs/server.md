@@ -151,9 +151,10 @@ Gotchas found while prototyping:
 
 ## Browser viewer (test)
 
-Since 2026-12-03, jazcash.com/jca/live-test runs the Warfork client itself in the browser (WebAssembly build
-from Jazcash's warfork-qfusion `wasm-client` branch, built on his PC, not here) watching the live server.
-Public but unlinked. Nothing of it is in this repo; it lives in `~/warfork-web`:
+Since 2026-12-03, jazcash.com/jca/live-test shows the live scoreboard with the Warfork client itself running in
+the browser (WebAssembly build from Jazcash's warfork-qfusion `wasm-client` branch, built on his PC, not here)
+in place of the stream: an iframe of `/jca/webclient/?embed=1` (the site's `components/JcaWebClient.vue`).
+Public but unlinked; meant to replace the livestream eventually. Nothing of it is in this repo; it lives in `~/warfork-web`:
 
 - `warfork-webrelay.service`: stock `wftv_server.x86_64` (WarforkTV relay) with HOME `~/warfork-web/tvhome`
   (its `tvserver_autoexec.cfg` there overrides the install's), on 127.0.0.1:44491 only, `tv_public 0`,
@@ -161,11 +162,11 @@ Public but unlinked. Nothing of it is in this repo; it lives in `~/warfork-web`:
   slots, like the camera. The gametype leaves it out of human counts through `isBroadcaster` (camera.as);
   before that existed it counted as a map-vote voter and showed in live.json `specs`.
 - `warfork-webbridge.service`: `~/warfork-web/web/ws-bridge.mjs` (WebSocket <-> UDP) on 127.0.0.1:27961,
-  allowed to reach only the relay. Caddy sends `/jca/live-test/ws` to it.
-- Static files in `/var/www/jca-live-test` (Caddy `handle_path /jca/live-test/*`, /etc/caddy/Caddyfile):
+  allowed to reach only the relay. Caddy sends `/jca/webclient/ws` to it.
+- Static files in `/var/www/jca-webclient` (= `~/warfork-web/www`; Caddy `handle_path /jca/webclient/*`, /etc/caddy/Caddyfile):
   the client (uploaded from the PC), `site.js` (default bridge/relay) and `assets/`: per-map bundles built
   here by `cd ~/warfork-web && nice python3 web/bundles.py www --pk3-dir ~/warfork/server/basewf --always
   "jca_*.pk3" all` from the server's paks plus the base data in `~/warfork-web/src` (sparse clone of
   warfork-qfusion's assets/ at the commit the client was built from). Re-run it after adding map paks.
 - Remove: disable and delete both units, restore the Caddyfile backup from 2026-12-03, delete
-  /var/www/jca-live-test and ~/warfork-web.
+  /var/www/jca-webclient and ~/warfork-web, and set the site's live-test page back to a redirect.
