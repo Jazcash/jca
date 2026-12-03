@@ -1,8 +1,10 @@
 // Live scoreboard snapshot for jazcash.com/jca/live.
 //
-// Every LIVE_INTERVAL_MS the current scoreboard is written (overwritten, not appended) to LIVE_FILE as
-// one JSON object. The site reads it on demand and treats a snapshot older than a few intervals as
-// "server offline", so nothing needs clearing when the gametype unloads.
+// Every LIVE_INTERVAL_MS the current scoreboard is built, and written (overwritten, not appended) to
+// LIVE_FILE as one JSON object when it changed or LIVE_HEARTBEAT_MS has passed. The site pushes each new
+// snapshot to the page as it lands, in step with the browser viewer, which plays with almost no delay.
+// It treats a snapshot older than a few heartbeats as "server offline", so nothing needs clearing when
+// the gametype unloads.
 //
 // Format (v = LIVE_VERSION):
 //   v, t (unix seconds), server, map, matchState ("warmup" | "countdown" | "playtime" | "postmatch"),
@@ -22,20 +24,26 @@
 
 const String LIVE_FILE = "stats/jca-live.json";
 const int LIVE_VERSION = 1;
-const uint LIVE_INTERVAL_MS = 2000;
+const uint LIVE_INTERVAL_MS = 100;
+const uint LIVE_HEARTBEAT_MS = 2000;
 
 class LiveScoreboard {
+    uint lastBuild = 0;
     uint lastWrite = 0;
+    String lastSnapshot = "";
 
     void think() {
-        if (this.lastWrite != 0 && realTime - this.lastWrite < LIVE_INTERVAL_MS) {
+        if (this.lastBuild != 0 && realTime - this.lastBuild < LIVE_INTERVAL_MS) {
             return;
         }
-        this.lastWrite = realTime;
-        if (realTime == 0) {
-            this.lastWrite = 1;
+        this.lastBuild = realTime == 0 ? 1 : realTime;
+        String snapshot = this.snapshot();
+        if (snapshot == this.lastSnapshot && realTime - this.lastWrite < LIVE_HEARTBEAT_MS) {
+            return;
         }
-        G_WriteFile(LIVE_FILE, this.snapshot());
+        this.lastSnapshot = snapshot;
+        this.lastWrite = this.lastBuild;
+        G_WriteFile(LIVE_FILE, snapshot);
     }
 
     String matchStateName() {

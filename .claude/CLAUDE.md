@@ -27,7 +27,7 @@ One small VPS (OVH, 4 vCPU, 3.8GB RAM, 80GB disk) runs everything:
    writes  ~/.local/share/warfork-2.1/basewf/
              ratings/jca.txt           player ratings (the gametype reads and writes it)
              stats/jca-events.jsonl    append-only match/round/join log  --->  jazcash.com ingests
-             stats/jca-live.json       scoreboard every 2s               --->  jazcash.com/jca/live
+             stats/jca-live.json       scoreboard 10x a second when changed --->  jazcash.com/jca/live
              stats/jca-maps.json       installed maps + rotation         --->  jazcash.com/jca/maps
    reads     stats/jca-announce.txt    Hall of Fame medals to print      <---  jazcash.com writes
              stats/jca-countries.txt   scoreboard flags                  <---  jazcash.com writes
@@ -111,7 +111,7 @@ gametypes/
                     "name\0title" second half), so the site reads titles from the paks itself
                     applyRotationFile sets g_maplist from stats/jca-rotation.txt (written by jazcash.com/jca/admin/maps,
                     server/utils/jca/rotation.ts there) at map load and within 5s of it changing; that file wins over server.cfg
-    live.as         LiveScoreboard: overwrites stats/jca-live.json every 2s with the current scoreboard
+    live.as         LiveScoreboard: overwrites stats/jca-live.json with the current scoreboard (checked 10x a second, written when changed)
                     (jazcash.com/jca/live reads it, see server/utils/jca/live.ts there)
     hof-announce.as HallOfFameAnnouncer: prints new Hall of Fame medals that jazcash.com writes to
                     stats/jca-announce.txt (see server/utils/jca/award-announce.ts there)
