@@ -32,6 +32,7 @@ One small VPS (OVH, 4 vCPU, 3.8GB RAM, 80GB disk) runs everything:
    reads     stats/jca-announce.txt    Hall of Fame medals to print      <---  jazcash.com writes
              stats/jca-countries.txt   scoreboard flags                  <---  jazcash.com writes
              stats/jca-maptitles.txt   map titles for the map vote page  <---  jazcash.com writes
+             stats/jca-rotation.txt    the map rotation (g_maplist)      <---  jazcash.com/jca/admin/maps writes
 
  jazcash.com (Nuxt 3 under pm2, repo ~/jazcash.com, SQLite at ~/jca-data/jca.db)
    /jca/* pages: leaderboard, live, rounds, players, maps, Hall of Fame, changes (reads this repo's CHANGELOG.md), about,
@@ -108,6 +109,8 @@ gametypes/
                     map load and when g_maplist changes, for jazcash.com/jca/maps (server/utils/jca/maps.ts there).
                     The script API has map names only, no titles (ML_GetMapByNum's AS wrapper drops the
                     "name\0title" second half), so the site reads titles from the paks itself
+                    applyRotationFile sets g_maplist from stats/jca-rotation.txt (written by jazcash.com/jca/admin/maps,
+                    server/utils/jca/rotation.ts there) at map load and within 5s of it changing; that file wins over server.cfg
     live.as         LiveScoreboard: overwrites stats/jca-live.json every 2s with the current scoreboard
                     (jazcash.com/jca/live reads it, see server/utils/jca/live.ts there)
     hof-announce.as HallOfFameAnnouncer: prints new Hall of Fame medals that jazcash.com writes to

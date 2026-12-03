@@ -11,7 +11,67 @@
 Cvar mapPoolRotation("g_maplist", "", CVAR_ARCHIVE);
 Cvar mapPoolPool("g_map_pool", "", CVAR_ARCHIVE);
 
+// The rotation set on jazcash.com/jca/admin/maps (server/utils/jca/rotation.ts there): one map name per
+// line. When the file exists it wins over server.cfg's g_maplist: it's applied at every map load (the
+// script restarts, so ROTATION_SEEN resets) and within ROTATION_POLL_MS of the site changing it. An
+// rcon change to g_maplist therefore only lasts until the next map load while the file exists.
+// Names the server doesn't have are dropped, and a file with fewer than ROTATION_MIN_MAPS installed
+// maps is ignored, so a broken file can't empty the rotation.
+const String ROTATION_FILE = "stats/jca-rotation.txt";
+const uint ROTATION_POLL_MS = 5000;
+const uint ROTATION_MIN_MAPS = 3; // the map vote needs 2 maps besides the current one
+uint rotationLastPoll = 0;
+String rotationSeen = "\n"; // the file content last looked at
+
+void applyRotationFile() {
+    if (rotationLastPoll != 0 && realTime - rotationLastPoll < ROTATION_POLL_MS) {
+        return;
+    }
+    rotationLastPoll = realTime == 0 ? 1 : realTime;
+    if (!G_FileExists(ROTATION_FILE)) {
+        return;
+    }
+    String content = G_LoadFile(ROTATION_FILE);
+    if (content == rotationSeen) {
+        return;
+    }
+    rotationSeen = content;
+
+    Dictionary installed; // lowercased name -> the engine's spelling
+    for (int i = 0; ; i++) {
+        const String@ name = ML_GetMapByNum(i);
+        if (@name == null || name.empty()) {
+            break;
+        }
+        installed.set(name.tolower(), name);
+    }
+
+    Dictionary added;
+    String list = "";
+    uint count = 0;
+    array<String@>@ lines = StringUtils::Split(content, "\n");
+    for (uint i = 0; i < lines.length(); i++) {
+        String key = lines[i].trim().tolower();
+        String name;
+        if (key.empty() || added.exists(key) || !installed.get(key, name)) {
+            continue;
+        }
+        added.set(key, 1);
+        list += (list.empty() ? "" : " ") + name;
+        count++;
+    }
+    if (count < ROTATION_MIN_MAPS) {
+        G_Print("JCA: " + ROTATION_FILE + " has only " + count + " installed maps, ignored\n");
+        return;
+    }
+    if (list != mapPoolRotation.string) {
+        G_Print("JCA: rotation set from " + ROTATION_FILE + " (" + count + " maps)\n");
+        mapPoolRotation.set(list);
+    }
+}
+
 void syncMapPool() {
+    applyRotationFile();
     if (mapPoolRotation.string.len() == 0) {
         return; // never empty the pool: with an empty pool, any installed map is votable
     }
