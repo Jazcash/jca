@@ -10,12 +10,13 @@
 //   roundTimeMs (time into the current round, 0 outside ROUND), vamp (g_jca_vamp percent),
 //   anon (g_jca_anon mode 0-3; hidden players have name "Anonymous", id "", and skill is "-" for everyone),
 //   maxPerTeam (g_teams_maxplayers), camera (the livestream camera client is connected, camera.as),
+//   follow (playerNum the camera director picks: the best living player, -1 for none; camera.as),
 //   cameraJoined (unix time the camera last entered the game, 0 if not this map; camera.sh uses it),
 //   teams[]: team (2 alpha, 3 beta), name, score, ping, players[]
 //   specs[]: name, id, ping, queue (position in the join queue from 1, 0 if not queued), bot
 //   players[]: name (with ^colour codes), id (steam id, "" for bots/no Steam), score, k, d, a, dg, dr,
 //              mvp, skill (in-game Skill column without colour codes, "-" if unrated), ping, alive,
-//              ready, bot, cam (the livestream camera is following them)
+//              ready, bot, cam (the camera director's pick: the livestream camera follows them when connected)
 //   The camera itself is left out of specs[].
 
 const String LIVE_FILE = "stats/jca-live.json";
@@ -129,6 +130,7 @@ class LiveScoreboard {
             + ",\"anon\":" + anon.mode()
             + ",\"maxPerTeam\":" + maxPerTeam.integer
             + ",\"camera\":" + jsonBool(@cameraDirector.camera() != null)
+            + ",\"follow\":" + cameraDirector.target
             + ",\"cameraJoined\":" + (cameraDirector.joinedAt.empty() ? "0" : cameraDirector.joinedAt)
             + ",\"teams\":[" + teams + "]"
             + ",\"specs\":[" + specs + "]}\n";

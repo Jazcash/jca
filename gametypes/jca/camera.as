@@ -12,6 +12,10 @@
 // showing them for CAMERA_DEATH_HOLD_MS (the engine keeps a dead player as a valid chase target,
 // G_Chase_IsValidTarget), then moves to the best player still alive. During the countdown it
 // always picks the best player, since teams may have just changed.
+//
+// The target is chosen every frame, in warmup too, whether or not the camera is connected: live.json
+// publishes it ("follow", and "cam" per player), and the browser viewer at jazcash.com/jca/live-test
+// switches its first-person view to the same player.
 
 const uint CAMERA_DEATH_HOLD_MS = 2000;
 
@@ -91,9 +95,10 @@ class CameraDirector {
     }
 
     void think() {
+        this.chooseTarget();
+
         Client@ cam = this.camera();
         if (@cam == null) {
-            this.target = -1;
             return;
         }
 
@@ -104,6 +109,16 @@ class CameraDirector {
             cam.respawn(true);
         }
 
+        // Only point at a living target: while holding on a dead one the engine already shows them,
+        // and if it has dropped them (a ghost isn't a valid chase target) asking again just prints
+        // "Requested chasecam target is not available" to the camera every frame.
+        if (this.alive(@G_GetClient(this.target >= 0 ? this.target : 0)) && this.target >= 0
+            && (!cam.chaseActive || cam.chaseTarget != this.target + 1)) {
+            cam.chaseCam("" + this.target, false);
+        }
+    }
+
+    void chooseTarget() {
         Client@ current = (this.target >= 0) ? @G_GetClient(this.target) : null;
         bool keep = this.alive(current);
         if (keep) {
@@ -125,14 +140,6 @@ class CameraDirector {
                 this.diedAt = 0;
             }
             this.target = next;
-        }
-
-        // Only point at a living target: while holding on a dead one the engine already shows them,
-        // and if it has dropped them (a ghost isn't a valid chase target) asking again just prints
-        // "Requested chasecam target is not available" to the camera every frame.
-        if (this.alive(@G_GetClient(this.target >= 0 ? this.target : 0)) && this.target >= 0
-            && (!cam.chaseActive || cam.chaseTarget != this.target + 1)) {
-            cam.chaseCam("" + this.target, false);
         }
     }
 }

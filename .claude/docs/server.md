@@ -168,5 +168,10 @@ Public but unlinked; meant to replace the livestream eventually. Nothing of it i
   here by `cd ~/warfork-web && nice python3 web/bundles.py www --pk3-dir ~/warfork/server/basewf --always
   "jca_*.pk3" all` from the server's paks plus the base data in `~/warfork-web/src` (sparse clone of
   warfork-qfusion's assets/ at the commit the client was built from). Re-run it after adding map paks.
+- The page steers the embedded client with postMessage: it follows live.json `follow` (the camera director's
+  pick, camera.as) first person through the client's `chaseplayer <playerNum>` command (a TV viewer has every
+  player's view and picks locally), sets the volume (10% default, cookie `jcaClientAudio`) and gets told
+  when the game is on screen for its LIVE badge (viewer count: `/api/jca/stream-viewers` kind "client").
+  The client ignores mouse and keys when embedded (`unbindall`): clicks would switch camera modes.
 - Remove: disable and delete both units, restore the Caddyfile backup from 2026-12-03, delete
   /var/www/jca-webclient and ~/warfork-web, and set the site's live-test page back to a redirect.
