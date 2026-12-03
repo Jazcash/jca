@@ -155,12 +155,22 @@ Since 2026-12-03, jazcash.com/jca/live-test shows the live scoreboard with the W
 the browser (WebAssembly build of warfork-qfusion's `wasm-client` branch, built here) in place of the stream: an iframe of `/jca/webclient/?embed=1` (the site's `components/JcaWebClient.vue`).
 Public but unlinked; meant to replace the livestream eventually. Nothing of it is in this repo; it lives in `~/warfork-web`:
 
-- `warfork-webrelay.service`: stock `wftv_server.x86_64` (WarforkTV relay) with HOME `~/warfork-web/tvhome`
+- `warfork-webrelay.service`: `~/warfork-web/relay/wftv_server.x86_64` (WarforkTV relay) with HOME `~/warfork-web/tvhome`
   (its `tvserver_autoexec.cfg` there overrides the install's), on 127.0.0.1:44491 only, `tv_public 0`,
   connected to 127.0.0.1:44400 as "JCA Web Relay". `+set tv_maxmvclients 64` in its unit (the default 4 can
   only be raised at startup): past that many, browser viewers get the relay's single view and can't pick players. It takes one of the live server's `sv_maxmvclients` (4)
   slots, like the camera. The gametype leaves it out of human counts through `isBroadcaster` (camera.as);
   before that existed it counted as a map-vote voter and showed in live.json `specs`.
+- Delay (2026-12-03, Jazcash: "as little delay as possible", in step with the page scoreboard): the stock relay
+  holds everything back 30s (`RELAY_GLOBAL_DELAY` in a public build) with a 3s floor, so the relay is our own
+  build of the live server's source (2.15, commit 82128e31, worktree `~/warfork-web/relay-src` on branch
+  `relay-2.15` of the client checkout) with the floor removed and connect's delay argument taking fractions;
+  the unit connects with delay `0`. Build: `~/warfork-web/relay-src/build-relay.sh` (gcc, the relay's own file
+  list; the 2.15 CMake setup needs desktop libraries the relay doesn't), copy `build/wftv_server.x86_64` to
+  `~/warfork-web/relay/`, restart the unit. A relay built from the client's newer tree is refused by the server
+  (different protocol). The view now runs about 0.1s behind the game (the relay and the client each buffer one
+  50ms frame). The page scoreboard keeps step: live.as writes the snapshot as it changes, up to 10 times a
+  second, and the site pushes each one (`/api/jca/live-stream`, server-sent events) 50ms after it lands.
 - Source and build: `~/warfork-web/src`, a sparse checkout of warfork-qfusion on the local branch
   `wasm-client` (since 2026-12-03 its only home besides Jazcash's PC: it has no remote it can push to, so commit
   there and keep it). `~/warfork-web/web` and `~/warfork-web/assets` link into it. `web/deploy.sh` builds the
@@ -168,7 +178,7 @@ Public but unlinked; meant to replace the livestream eventually. Nothing of it i
   the game server; output and logs in `src/build-web`), packs the boot data (`web/stage.sh --no-bundles`) and
   installs it (`web/install.sh`: each file and its .gz into place by rename, index.html last, so a page that
   loads mid-install never caches a half-written file). It leaves `site.js` and `assets/` alone. Only the
-  browser client is built from this tree; the relay and the game server are the stock install.
+  browser client is built from this tree; the game server is the stock install.
 - `warfork-webbridge.service`: `~/warfork-web/web/ws-bridge.mjs` (WebSocket <-> UDP) on 127.0.0.1:27961,
   allowed to reach only the relay. Caddy sends `/jca/webclient/ws` to it.
 - Static files in `/var/www/jca-webclient` (= `~/warfork-web/www`; Caddy `handle_path /jca/webclient/*`, /etc/caddy/Caddyfile):
@@ -193,3 +203,4 @@ Public but unlinked; meant to replace the livestream eventually. Nothing of it i
   second viewer took over the first one's connection (the page hung on "Connecting to the server").
 - Remove: disable and delete both units, restore the Caddyfile backup from 2026-12-03, delete
   /var/www/jca-webclient, ~/warfork-web, ~/emsdk and ~/tools, and set the site's live-test page back to a redirect.
+  g++ was installed with apt for the relay build (2026-12-03).

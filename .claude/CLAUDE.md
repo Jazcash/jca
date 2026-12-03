@@ -27,7 +27,7 @@ One small VPS (OVH, 4 vCPU, 3.8GB RAM, 80GB disk) runs everything:
    writes  ~/.local/share/warfork-2.1/basewf/
              ratings/jca.txt           player ratings (the gametype reads and writes it)
              stats/jca-events.jsonl    append-only match/round/join log  --->  jazcash.com ingests
-             stats/jca-live.json       scoreboard 10x a second when changed --->  jazcash.com/jca/live
+             stats/jca-live.json       scoreboard, up to 10x a second    --->  jazcash.com/jca/live
              stats/jca-maps.json       installed maps + rotation         --->  jazcash.com/jca/maps
    reads     stats/jca-announce.txt    Hall of Fame medals to print      <---  jazcash.com writes
              stats/jca-countries.txt   scoreboard flags                  <---  jazcash.com writes
