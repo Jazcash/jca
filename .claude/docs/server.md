@@ -152,8 +152,7 @@ Gotchas found while prototyping:
 ## Browser viewer (test)
 
 Since 2026-12-03, jazcash.com/jca/live-test shows the live scoreboard with the Warfork client itself running in
-the browser (WebAssembly build from Jazcash's warfork-qfusion `wasm-client` branch, built on his PC, not here)
-in place of the stream: an iframe of `/jca/webclient/?embed=1` (the site's `components/JcaWebClient.vue`).
+the browser (WebAssembly build of warfork-qfusion's `wasm-client` branch, built here) in place of the stream: an iframe of `/jca/webclient/?embed=1` (the site's `components/JcaWebClient.vue`).
 Public but unlinked; meant to replace the livestream eventually. Nothing of it is in this repo; it lives in `~/warfork-web`:
 
 - `warfork-webrelay.service`: stock `wftv_server.x86_64` (WarforkTV relay) with HOME `~/warfork-web/tvhome`
@@ -161,17 +160,28 @@ Public but unlinked; meant to replace the livestream eventually. Nothing of it i
   connected to 127.0.0.1:44400 as "JCA Web Relay". It takes one of the live server's `sv_maxmvclients` (4)
   slots, like the camera. The gametype leaves it out of human counts through `isBroadcaster` (camera.as);
   before that existed it counted as a map-vote voter and showed in live.json `specs`.
+- Source and build: `~/warfork-web/src`, a sparse checkout of warfork-qfusion on the local branch
+  `wasm-client` (since 2026-12-03 its only home besides Jazcash's PC: it has no remote it can push to, so commit
+  there and keep it). `~/warfork-web/web` and `~/warfork-web/assets` link into it. `web/deploy.sh` builds the
+  client (`web/build.sh`: emsdk 7.0.1 in `~/emsdk`, CMake and Ninja in `~/tools`, 2 jobs at `nice 19` beside
+  the game server; output and logs in `src/build-web`), packs the boot data (`web/stage.sh --no-bundles`) and
+  installs it (`web/install.sh`: each file and its .gz into place by rename, index.html last, so a page that
+  loads mid-install never caches a half-written file). It leaves `site.js` and `assets/` alone. Only the
+  browser client is built from this tree; the relay and the game server are the stock install.
 - `warfork-webbridge.service`: `~/warfork-web/web/ws-bridge.mjs` (WebSocket <-> UDP) on 127.0.0.1:27961,
   allowed to reach only the relay. Caddy sends `/jca/webclient/ws` to it.
 - Static files in `/var/www/jca-webclient` (= `~/warfork-web/www`; Caddy `handle_path /jca/webclient/*`, /etc/caddy/Caddyfile):
-  the client (uploaded from the PC), `site.js` (default bridge/relay) and `assets/`: per-map bundles built
-  here by `cd ~/warfork-web && nice python3 web/bundles.py www --pk3-dir ~/warfork/server/basewf --always
-  "jca_*.pk3" all` from the server's paks plus the base data in `~/warfork-web/src` (sparse clone of
-  warfork-qfusion's assets/ at the commit the client was built from). Re-run it after adding map paks.
+  the client (`web/deploy.sh`), `site.js` (this server's bridge/relay settings) and `assets/`: per-map bundles
+  built by `cd ~/warfork-web/src && nice python3 web/bundles.py /var/www/jca-webclient --pk3-dir
+  ~/warfork/server/basewf --always "jca_*.pk3" all` from the server's paks plus the base data in `src/assets`
+  (caches in `src/build-web`). Re-run it after adding map paks.
 - The page steers the embedded client with postMessage: it follows live.json `follow` (the camera director's
   pick, camera.as) first person through the client's `chaseplayer <playerNum>` command (a TV viewer has every
   player's view and picks locally), sets the volume (10% default, cookie `jcaClientAudio`) and gets told
   when the game is on screen for its LIVE badge (viewer count: `/api/jca/stream-viewers` kind "client").
   The client ignores mouse and keys when embedded (`unbindall`): clicks would switch camera modes.
+- Every web client reaches the relay from one address (the bridge), so the relay tells them apart by qport.
+  The browser build picks it at random (net_chan.c); with the engine's clock-based value they were all 0 and a
+  second viewer took over the first one's connection (the page hung on "Connecting to the server").
 - Remove: disable and delete both units, restore the Caddyfile backup from 2026-12-03, delete
-  /var/www/jca-webclient and ~/warfork-web, and set the site's live-test page back to a redirect.
+  /var/www/jca-webclient, ~/warfork-web, ~/emsdk and ~/tools, and set the site's live-test page back to a redirect.
