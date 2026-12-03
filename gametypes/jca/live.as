@@ -106,7 +106,7 @@ class LiveScoreboard {
         Team@ spec = @G_GetTeam(TEAM_SPECTATOR);
         for (int i = 0; @spec.ent(i) != null; i++) {
             Client@ client = spec.ent(i).client;
-            if (cameraDirector.isCamera(client)) {
+            if (cameraDirector.isBroadcaster(client)) {
                 continue;
             }
             specs += (specs.empty() ? "" : ",") + "{\"name\":" + jsonString(displayName(client))

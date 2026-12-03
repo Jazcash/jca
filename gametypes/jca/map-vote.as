@@ -87,7 +87,7 @@ class MapVote {
     }
 
     bool isVoter(Client@ client) {
-        return @client != null && !client.isBot() && client.state() >= CS_SPAWNED && !cameraDirector.isCamera(client);
+        return @client != null && !client.isBot() && client.state() >= CS_SPAWNED && !cameraDirector.isBroadcaster(client);
     }
 
     int humans() {

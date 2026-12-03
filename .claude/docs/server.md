@@ -148,3 +148,24 @@ Gotchas found while prototyping:
 - The client opens its in-game menu after every map load for spectators and the server can't close it; camera.sh presses Escape once per `cameraJoined` change in live.json. Only a change counts: Escape is a toggle, and pressing it for the value left over from before a restart (while the client was still loading) left the menu open on the stream (2026-12-02).
 - `pkill -f warfork` (or `ps | grep 'Xvfb :98'`) matches your own shell's command line; use `pkill -x warfork.x86_64` / `ps -C Xvfb`. And never `pkill -x Xvfb` while the live camera runs: on 2026-12-02 that took the live stream down (its Xvfb is `:99`, tests use `--display 98`).
 - A throwaway bot server crashed with `G_Spawn: no free edicts` after a map change; use `g_scorelimit 0 g_timelimit 0` for long bot tests.
+
+## Browser viewer (test)
+
+Since 2026-12-03, jazcash.com/jca/live-test runs the Warfork client itself in the browser (WebAssembly build
+from Jazcash's warfork-qfusion `wasm-client` branch, built on his PC, not here) watching the live server.
+Public but unlinked. Nothing of it is in this repo; it lives in `~/warfork-web`:
+
+- `warfork-webrelay.service`: stock `wftv_server.x86_64` (WarforkTV relay) with HOME `~/warfork-web/tvhome`
+  (its `tvserver_autoexec.cfg` there overrides the install's), on 127.0.0.1:44491 only, `tv_public 0`,
+  connected to 127.0.0.1:44400 as "JCA Web Relay". It takes one of the live server's `sv_maxmvclients` (4)
+  slots, like the camera. The gametype leaves it out of human counts through `isBroadcaster` (camera.as);
+  before that existed it counted as a map-vote voter and showed in live.json `specs`.
+- `warfork-webbridge.service`: `~/warfork-web/web/ws-bridge.mjs` (WebSocket <-> UDP) on 127.0.0.1:27961,
+  allowed to reach only the relay. Caddy sends `/jca/live-test/ws` to it.
+- Static files in `/var/www/jca-live-test` (Caddy `handle_path /jca/live-test/*`, /etc/caddy/Caddyfile):
+  the client (uploaded from the PC), `site.js` (default bridge/relay) and `assets/`: per-map bundles built
+  here by `cd ~/warfork-web && nice python3 web/bundles.py www --pk3-dir ~/warfork/server/basewf --always
+  "jca_*.pk3" all` from the server's paks plus the base data in `~/warfork-web/src` (sparse clone of
+  warfork-qfusion's assets/ at the commit the client was built from). Re-run it after adding map paks.
+- Remove: disable and delete both units, restore the Caddyfile backup from 2026-12-03, delete
+  /var/www/jca-live-test and ~/warfork-web.

@@ -107,7 +107,7 @@ class WarmupTips {
     bool anyHumans() {
         for (int i = 0; i < maxClients; i++) {
             Client@ client = @G_GetClient(i);
-            if (@client != null && client.state() >= CS_SPAWNED && !client.isBot() && !cameraDirector.isCamera(client)) {
+            if (@client != null && client.state() >= CS_SPAWNED && !client.isBot() && !cameraDirector.isBroadcaster(client)) {
                 return true;
             }
         }
