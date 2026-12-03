@@ -121,6 +121,8 @@ The env vars `JCA_CFG_INSTALL`, `JCA_CFG_HOME`, `JCA_CFG_SYSTEMD`, `JCA_CFG_SUDO
 
 ## Livestream
 
+**Retired 2026-12-03** (Jazcash: the browser viewer replaced it on jazcash.com/jca/live). `warfork-camera` and `warfork-mediamtx` were stopped and disabled and their units removed from `server/systemd/` (deploy-config deletes them from /etc/systemd/system at the next config deploy). `scripts/camera.sh`, `camera/` and `~/warfork/camera` (mediamtx binary, the camera's HOMEs) are left as they were, and the site's player is in its git history, so it can come back, e.g. for restreaming to Twitch/YouTube: restore the two units from git and the site's `JcaStreamPlayer.vue` and `/jca/stream` proxy. The rest of this section describes it as it ran.
+
 Since 2026-12-02 (Jazcash's request): video of the server on jazcash.com, following the highest-rated player still alive. Jazcash watched it working on the passworded test server and `/jca/live-test` on 2026-12-02 before it went to the live server and `/jca/live`. Possibly restreamed to Twitch/YouTube later (a `runOnReady` ffmpeg push in mediamtx.yml, then embed their player).
 
 Running it:
@@ -149,11 +151,11 @@ Gotchas found while prototyping:
 - `pkill -f warfork` (or `ps | grep 'Xvfb :98'`) matches your own shell's command line; use `pkill -x warfork.x86_64` / `ps -C Xvfb`. And never `pkill -x Xvfb` while the live camera runs: on 2026-12-02 that took the live stream down (its Xvfb is `:99`, tests use `--display 98`).
 - A throwaway bot server crashed with `G_Spawn: no free edicts` after a map change; use `g_scorelimit 0 g_timelimit 0` for long bot tests.
 
-## Browser viewer (test)
+## Browser viewer
 
-Since 2026-12-03, jazcash.com/jca/live-test shows the live scoreboard with the Warfork client itself running in
+Since 2026-12-03, jazcash.com/jca/live shows the live scoreboard with the Warfork client itself running in
 the browser (WebAssembly build of warfork-qfusion's `wasm-client` branch, built here) in place of the stream: an iframe of `/jca/webclient/?embed=1` (the site's `components/JcaWebClient.vue`).
-Public but unlinked; meant to replace the livestream eventually. Nothing of it is in this repo; it lives in `~/warfork-web`:
+It was tried out at /jca/live-test (now a redirect) and replaced the livestream the same day. Nothing of it is in this repo; it lives in `~/warfork-web`:
 
 - `warfork-webrelay.service`: `~/warfork-web/relay/wftv_server.x86_64` (WarforkTV relay) with HOME `~/warfork-web/tvhome`
   (its `tvserver_autoexec.cfg` there overrides the install's), on 127.0.0.1:44491 only, `tv_public 0`,
@@ -202,5 +204,5 @@ Public but unlinked; meant to replace the livestream eventually. Nothing of it i
   The browser build picks it at random (net_chan.c); with the engine's clock-based value they were all 0 and a
   second viewer took over the first one's connection (the page hung on "Connecting to the server").
 - Remove: disable and delete both units, restore the Caddyfile backup from 2026-12-03, delete
-  /var/www/jca-webclient, ~/warfork-web, ~/emsdk and ~/tools, and set the site's live-test page back to a redirect.
+  /var/www/jca-webclient, ~/warfork-web, ~/emsdk and ~/tools, and give the site's live page something else to show.
   g++ was installed with apt for the relay build (2026-12-03).

@@ -8,6 +8,9 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
+## 2026-12-03
+- The [live page](https://jazcash.com/jca/live) now runs the game itself in your browser instead of the livestream video. It's about a tenth of a second behind the game, and the scoreboard keeps up with it. It still follows the highest-rated player still alive, but you can click the eye next to a player on the scoreboard to watch them, click into the game and use the mouse wheel to step through players, or press Free cam to fly around the map. Click outside the game to go back to following the best player.
+
 ## 2026-12-02
 - Automatic balancing swaps a pair of players in more lopsided games: when a team is 80% or more favoured, a swap now also goes ahead if it at least halves the gap (95% to 72.5%, say), not only when it gets the game to 67.5%. A 95% game stayed that way because the best swap reached 67.65%.
 - Warmup tips: once per game, about 30 seconds before it starts, chat shows a tip about JCA, such as where to read about ratings, `callvote anon` and `callvote vamp`, or how to donate. A different one each game, in turn.

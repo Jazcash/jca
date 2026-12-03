@@ -14,7 +14,7 @@
 // always picks the best player, since teams may have just changed.
 //
 // The target is chosen every frame, in warmup too, whether or not the camera is connected: live.json
-// publishes it ("follow", and "cam" per player), and the browser viewer at jazcash.com/jca/live-test
+// publishes it ("follow", and "cam" per player), and the browser viewer at jazcash.com/jca/live
 // switches its first-person view to the same player.
 
 const uint CAMERA_DEATH_HOLD_MS = 2000;
@@ -46,7 +46,7 @@ class CameraDirector {
     }
 
     // The camera, or any other WarforkTV relay on this machine (the relay the browser viewer at
-    // jazcash.com/jca/live-test watches through, ~/warfork-web): clients that only broadcast the game,
+    // jazcash.com/jca/live watches through, ~/warfork-web): clients that only broadcast the game,
     // left out of everything that counts humans. Like isCamera, it trusts the engine-written ip userinfo.
     bool isBroadcaster(Client@ client) {
         if (@client == null || client.isBot()) {

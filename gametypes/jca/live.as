@@ -19,7 +19,7 @@
 //   players[]: name (with ^colour codes), id (steam id, "" for bots/no Steam), score, k, d, a, dg, dr,
 //              mvp, skill (in-game Skill column without colour codes, "-" if unrated), ping, alive,
 //              ready, bot, cam (the camera director's pick: the livestream camera follows them when connected),
-//              num (playerNum: the browser viewer at jca/live-test switches its view to a player by it)
+//              num (playerNum: the browser viewer at jca/live switches its view to a player by it)
 //   The camera itself is left out of specs[].
 
 const String LIVE_FILE = "stats/jca-live.json";
