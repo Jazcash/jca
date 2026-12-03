@@ -16,7 +16,8 @@
 //   specs[]: name, id, ping, queue (position in the join queue from 1, 0 if not queued), bot
 //   players[]: name (with ^colour codes), id (steam id, "" for bots/no Steam), score, k, d, a, dg, dr,
 //              mvp, skill (in-game Skill column without colour codes, "-" if unrated), ping, alive,
-//              ready, bot, cam (the camera director's pick: the livestream camera follows them when connected)
+//              ready, bot, cam (the camera director's pick: the livestream camera follows them when connected),
+//              num (playerNum: the browser viewer at jca/live-test switches its view to a player by it)
 //   The camera itself is left out of specs[].
 
 const String LIVE_FILE = "stats/jca-live.json";
@@ -76,6 +77,7 @@ class LiveScoreboard {
             + ",\"ready\":" + jsonBool(client.isReady())
             + ",\"bot\":" + jsonBool(client.isBot())
             + ",\"cam\":" + jsonBool(cameraDirector.target == client.playerNum)
+            + ",\"num\":" + client.playerNum
             + "}";
     }
 
