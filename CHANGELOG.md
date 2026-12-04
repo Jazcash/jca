@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-04
+- Watching the game fullscreen on the [live page](https://jazcash.com/jca/live): Tab shows the scoreboard, and Enter (or T/Y) opens a chat with the other people watching on the site (players in the game don't see it).
 - The Live tab on the [site](https://jazcash.com/jca/live) shows a red dot with the number of people playing on the server right now.
 - There's a "Sign in with Steam" button at the top right of the [site](https://jazcash.com/jca). It doesn't do anything for players yet.
 - The game view on the [live page](https://jazcash.com/jca/live) is sharp in fullscreen, on phones too (it was drawn at a small size and scaled up). The fullscreen button now also exits fullscreen and is easier to hit, Android phones turn to landscape, and on iPhones it fills the window.

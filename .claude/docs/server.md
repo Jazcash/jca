@@ -228,6 +228,13 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   stage.sh): team colours relative to the followed player, sharper textures, shadows, no vsays, and since
   2026-12-04 no team locations list (`cg_showTeamLocations 0`, Jazcash). Text typed without a command is `say`, which the relay only passes to its other viewers
   (`TV_Cmd_Say_f`), never into the game.
+  Fullscreen hotkeys (2026-12-04, Jazcash): the site posts `{ type: 'fullscreen', on }` to the view (and focuses it);
+  in fullscreen index.html binds Tab `+scores` and Enter, KP_Enter, T and Y to `messagemode` and lets those keys
+  through its filter. That chat is viewer-only (the relay's `TV_Cmd_Say_f`, anonymous, the relay's flood limit is
+  the only moderation; Jazcash chose this knowing it never reaches the game). T/Y are plain `say` too: a viewer has
+  no team, and the relay would print an unknown `say_team` literally. `WF_ConsoleOpen` returns 1 for the chat line
+  (`key_message`) as well as the console, so every key (Esc included) reaches the engine while typing. Client
+  files before this change: `~/warfork-web/backup-client-20261204-hotkeys`.
 - Every web client reaches the relay from one address (the bridge), so the relay tells them apart by qport.
   The browser build picks it at random (net_chan.c); with the engine's clock-based value they were all 0 and a
   second viewer took over the first one's connection (the page hung on "Connecting to the server").
