@@ -164,6 +164,15 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   only be raised at startup): past that many, browser viewers get the relay's single view and can't pick players. It takes one of the live server's `sv_maxmvclients` (4)
   slots, like the camera. The gametype leaves it out of human counts through `isBroadcaster` (camera.as);
   before that existed it counted as a map-vote voter and showed in live.json `specs`.
+  It reconnects by itself after map changes and timeouts, but when the server says "Server quit" (a
+  `systemctl stop/restart warfork`) it shuts its upstream down for good and keeps running with nothing behind
+  it: browsers hang on "Loading the map..." and its log says `Relay shutdown: Server disconnected: Server quit`
+  (2026-12-04: dead from a 15:48 UTC server restart until Jazcash noticed at 17:40). So the unit has
+  `PartOf=warfork.service` and `WantedBy=warfork.service` (restarting/stopping/starting the server does the
+  same to the relay); before its first connect it retries every 3s indefinitely, so starting while the server
+  is still in steamcmd is fine. The unit's source copy is `~/warfork-web/warfork-webrelay.service`; after editing,
+  copy it to /etc/systemd/system, `daemon-reload` and `reenable`. Check it's connected: `scripts/rcon.py status`
+  lists `JCA Web Relay`. Its journal arrives in bursts (stdout is buffered); `tvhome/.../basewf/tvconsole.log` is current.
 - Delay (2026-12-03, Jazcash: "as little delay as possible", in step with the page scoreboard): the stock relay
   holds everything back 30s (`RELAY_GLOBAL_DELAY` in a public build) with a 3s floor, so the relay is our own
   build of the live server's source (2.15, commit 82128e31, worktree `~/warfork-web/relay-src` on branch
