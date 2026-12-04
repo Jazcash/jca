@@ -15,6 +15,8 @@ All work on the Warfork server, the JCA gametype and the JCA side of jazcash.com
 3. **Always keep the `.claude` docs updated** in the same commit as the change: this file for the gametype, [docs/server.md](docs/server.md) for server operations, `~/jazcash.com/.claude/CLAUDE.md` for the website. Write what a future agent needs to work without re-deriving it: where things are, why they're that way, what went wrong before. Fix anything you find out of date.
 4. **Update the player-facing changelog and About page** whenever a change to the gametype, the website or the server is something players will notice: a bullet in `CHANGELOG.md` here (shown at jazcash.com/jca/changes) and the lists in `~/jazcash.com/pages/jca/about.vue` (shown at jazcash.com/jca/about, a site deploy is needed for it). Keep `README.md` in step with About too.
 
+5. **Dev servers: at most one at a time for the website and one for the game, and stop it when you're done** (Jazcash, 2026-12-04, after two forgotten `nuxi dev` servers held 2.2GB of the box's 3.8GB). A dev server is jazcash.com's `npm run dev` (nuxi/nuxt) or any game server that isn't a live systemd service (passworded test servers, bot tests; compile-check's 20s one stops by itself). Before starting one, run `scripts/dev-servers.sh` to see what's running: reuse a running one (restart it with your changes) rather than starting a second. When you've finished with it, stop it (`scripts/dev-servers.sh stop <pid>`) in the same turn, unless Jazcash is still testing on it. A cron job (`scripts/dev-servers.sh reap`, every 10 minutes) stops any dev server whose Claude session has been inactive for over an hour, and all but the most recently used one of each kind, so don't rely on a dev server surviving a long pause. The game server always comes first for memory and CPU ([docs/server.md](docs/server.md#the-service)).
+
 The usual flow for a gametype change: edit, `scripts/compile-check.sh` ([docs/server.md](docs/server.md#compile-check)), update README/CHANGELOG/About/docs, commit, then deploy with `scripts/deploy.sh` (ask first; see Deployment below). For a server config change (server.cfg, jca.cfg, map titles, systemd unit): edit the copy under `server/`, commit, `scripts/deploy-config.sh --dry-run`, then deploy it (ask first). For the site: edit, lint, commit, `npm run deploy` (see `~/jazcash.com/.claude/CLAUDE.md`).
 
 ## The whole system at a glance
@@ -126,7 +128,7 @@ gametypes/
 server/           The live server's config files, deployed by scripts/deploy-config.sh. Paths mirror where they go:
   install/          -> ~/warfork/server/ (basewf/server.cfg; secrets are NOT here, see Deployment)
   home/             -> ~/.local/share/warfork-2.1/ (basewf/configs/server/gametypes/jca.cfg, basewf/maps/*.txt)
-  systemd/          -> /etc/systemd/system/ (warfork.service, warfork.service.d/memory.conf)
+  systemd/          -> /etc/systemd/system/ (warfork.service, warfork.service.d/memory.conf, system.slice.d/warfork-memory.conf)
 camera/           Livestream files (retired 2026-12-03), used in place from this checkout (not by deploy-config): autoexec.cfg for the
                   camera client, huds/ (its own HUD: chat without the typing box, docs/server.md#livestream), mediamtx.yml, tvconnect.c (LD_PRELOAD shim, see CLAUDE.md "Livestream camera"),
                   audio-relay.py (client sound pipe -> ffmpeg, keeps sound in sync; docs/server.md#livestream)
@@ -151,6 +153,7 @@ scripts/
   compile-check.sh  Compile the gametype on a throwaway server (port 44490)
   rcon.py           rcon to the live server; `rcon.py who` says whether a restart is OK
   camera.sh         Livestream camera (retired 2026-12-03): Xvfb + game client (sound through a pipe) + ffmpeg to mediamtx (docs/server.md#livestream)
+  dev-servers.sh    List/stop agents' dev servers (website and game); cron `reap` stops idle (>1h) and extra ones
   restart-when-empty.sh One-shot cron job: restart (and optionally move paks out) once the server is empty
   build-flags.sh    Builds assets/jca_flags_v*.pk3
   build-mapvote-pak.sh Builds assets/jca_mapvote_v*.pk3 (the vote page)
