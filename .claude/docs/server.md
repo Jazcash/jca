@@ -222,6 +222,10 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   player's view and picks locally), sets the volume (10% default, cookie `jcaClientAudio`) and gets told
   when the game is on screen for its LIVE badge (viewer count: `/api/jca/stream-viewers` kind "client").
   The client ignores mouse and keys when embedded (`unbindall`): clicks would switch camera modes.
+  Since 2026-12-04 (Jazcash) \` opens the console there: index.html's key filter lets \` through always, and
+  every key while the console is open (the engine export `WF_ConsoleOpen` in `sdl/sdl_sys.c` says when), so
+  Esc closes it. Text typed without a command is `say`, which the relay only passes to its other viewers
+  (`TV_Cmd_Say_f`), never into the game.
 - Every web client reaches the relay from one address (the bridge), so the relay tells them apart by qport.
   The browser build picks it at random (net_chan.c); with the engine's clock-based value they were all 0 and a
   second viewer took over the first one's connection (the page hung on "Connecting to the server").
