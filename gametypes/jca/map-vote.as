@@ -21,13 +21,19 @@
 //
 // The script can't set the engine's next map (level.forcemap), so when the vote closes it runs
 // "gamemap <winner>" itself, the same command the engine's G_ExitLevel uses. Until then
-// GT_MatchStateFinished holds POSTMATCH (holding()). Only a game that reaches its score/time limit
-// gets a vote (gameFinished): callvote map, nextmap and restart also pass through POSTMATCH (the
-// engine's G_EndMatch) with their own next map already decided. One that passes while the vote is running
-// re-launches POSTMATCH; GT_MatchStateFinished sees that and calls cancel(), so the callvote wins (before
-// 2026-12-04 the hold refused it and the vote's map loaded anyway). g_maplist is left alone, so map-pool.as and
-// `callvote map` are unaffected. With nobody human on the server, or fewer than 2 other maps, there
-// is no vote and the engine's own rotation (g_maprotation) picks the next map as before.
+// GT_MatchStateFinished holds POSTMATCH (holding()).
+//
+// Which match ends get a vote: every POSTMATCH except a passed `callvote map` (forcing). The engine runs
+// its own callvotes and never tells the gametype which one passed; map, nextmap and restart all just end
+// the match (G_EndMatch). So `callvote map` is taken over here (G_RegisterCallvote in GT_InitGametype
+// replaces the engine's: validateCallvote/callvotePassed, which load the map the same way as a won vote),
+// `callvote restart` is turned off (g_disable_vote_restart 1 in server.cfg, Jazcash 2026-12-04), and any
+// other end of a match is a game reaching its limit or a passed `callvote nextmap`, which both get the
+// vote (nextmap went straight to the next map in g_maplist before 2026-12-04). Also an opcall restart,
+// rcon `match restart`/`match advance` and the engine's "Not enough players left" abort: use rcon `map`
+// to change map without a vote. g_maplist is left alone, so map-pool.as is unaffected. With nobody human
+// on the server, or fewer than 2 other maps, there is no vote and the engine's own rotation
+// (g_maprotation) picks the next map as before.
 //
 // Titles: the page shows each map's friendly name (the "Name" column on jazcash.com/jca/maps) under its
 // file name. The script API has no map titles (ML_GetMapByNum's wrapper drops them, and most are in the
@@ -62,7 +68,7 @@ class MapVote {
     array<int> votes(maxClients); // per client: choice index, or -1
     bool open = false;
     bool done = false; // result announced, waiting to load
-    bool gameFinished = false; // set by GT_ThinkRules only around the launchState that ends a game
+    bool forcing = false; // set by callvotePassed only around its own launchState(POSTMATCH): no vote for that one
     bool shown = false; // the page has been sent (open stays true from the end of the game)
     uint openedAt = 0;
     String published = ""; // last value set on MAPVOTE_CS
@@ -106,7 +112,7 @@ class MapVote {
     void start() {
         this.open = false;
         this.done = false;
-        if (!this.gameFinished || g_jca_mapvote.integer == 0 || this.humans() == 0) {
+        if (this.forcing || g_jca_mapvote.integer == 0 || this.humans() == 0) {
             return;
         }
 
@@ -291,17 +297,60 @@ class MapVote {
         }
     }
 
-    // callvote map/nextmap/restart passed while the vote held POSTMATCH (GT_MatchStateFinished): the engine
-    // has already set its next map (level.forcemap), so drop ours and let POSTMATCH end the normal way
-    void cancel() {
-        if (!this.holding()) {
+    // the engine's spelling of an installed map, or "" if there's none by that name (any case)
+    String findMap(const String& in name) {
+        String want = name.tolower();
+        for (int i = 0; ; i++) {
+            const String@ map = ML_GetMapByNum(i);
+            if (@map == null || map.empty()) {
+                return "";
+            }
+            if (map.tolower() == want) {
+                return map;
+            }
+        }
+        return "";
+    }
+
+    // "callvotevalidate map <name>": the engine's checks (G_VoteMapValidate), minus the map pool (off here).
+    // The engine also calls this every frame while the vote runs, so it prints only when the vote is invalid.
+    bool validateCallvote(Client@ client, const String& in arg) {
+        String name = arg.trim();
+        if (name.empty()) {
+            client.printMessage("Usage: callvote map <name>. The maps are listed on jazcash.com/jca/maps\n");
+            return false;
+        }
+        if (name.tolower() == Cvar("mapname", "", 0).string.tolower()) {
+            client.printMessage("^1You are already on that map\n");
+            return false;
+        }
+        if (this.findMap(name).empty()) {
+            client.printMessage("^1No such map available on this server\n");
+            return false;
+        }
+        return true;
+    }
+
+    // "callvotepassed map <name>": ends the match if it's still on (no vote for that end), drops a map vote
+    // that's running, and loads the map MAPVOTE_RESULT_MS later through think()
+    void callvotePassed(const String& in arg) {
+        String map = this.findMap(arg.trim());
+        if (map.empty()) {
             return;
         }
-        bool announced = this.done;
         this.open = false;
         this.done = false;
         this.publish(false);
-        G_PrintMsg(null, "^7Map vote cancelled: a callvote" + (announced ? " overrides ^3" + this.winner + "^7" : " passed") + ".\n");
+        if (match.getState() < MATCH_STATE_POSTMATCH) {
+            this.forcing = true;
+            match.launchState(MATCH_STATE_POSTMATCH);
+            this.forcing = false;
+        }
+        this.winner = map;
+        G_PrintMsg(null, "^7Next map: ^3" + map + "\n");
+        G_CenterPrintMsg(null, "Next map: ^3" + map);
+        this.done = true;
+        this.doneAt = levelTime;
     }
 
     // call every frame

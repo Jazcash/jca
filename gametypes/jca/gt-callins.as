@@ -31,6 +31,9 @@ bool GT_Command(Client@ client, const String& cmdString, const String& argsStrin
         if (argsString.getToken(0) == "anon") {
             return anon.validate(client, argsString.getToken(1));
         }
+        if (argsString.getToken(0) == "map") {
+            return mapVote.validateCallvote(client, argsString.getToken(1));
+        }
         client.printMessage("Unknown callvote " + argsString.getToken(0) + "\n");
         return false;
     } else if (cmdString == "callvotepassed") {
@@ -38,6 +41,8 @@ bool GT_Command(Client@ client, const String& cmdString, const String& argsStrin
             vamp.passed(argsString.getToken(1));
         } else if (argsString.getToken(0) == "anon") {
             anon.passed(argsString.getToken(1));
+        } else if (argsString.getToken(0) == "map") {
+            mapVote.callvotePassed(argsString.getToken(1));
         }
         return true;
     } else if (cmdString == "mapvote") {
@@ -267,11 +272,7 @@ void GT_PlayerRespawn(Entity@ ent, int old_team, int new_team) {
 // Thinking function. Called each frame
 void GT_ThinkRules() {
     if (match.scoreLimitHit() || match.timeLimitHit() || match.suddenDeathFinished()) {
-        // a game reaching its limit is the only POSTMATCH that gets a map vote: callvote map/nextmap/restart
-        // also go through POSTMATCH (the engine's G_EndMatch), and those already say what loads next
-        mapVote.gameFinished = match.getState() == MATCH_STATE_PLAYTIME;
         match.launchState(match.getState() + 1);
-        mapVote.gameFinished = false;
     }
 
     GENERIC_Think();
@@ -355,13 +356,12 @@ bool GT_MatchStateFinished(int incomingMatchState) {
         match.startAutorecord();
 
     if (match.getState() == MATCH_STATE_POSTMATCH) {
-        if (mapVote.holding()) {
-            // anything but the engine's postmatch timer (-> WAITEXIT) is callvote map/nextmap/restart (G_EndMatch
-            // re-launching POSTMATCH with its next map set): it wins, the engine then exits to its map as usual
-            if (incomingMatchState != MATCH_STATE_WAITEXIT)
-                mapVote.cancel();
-            return false; // map-vote.as loads the winning map itself when the vote closes
-        }
+        // a callvote nextmap (or opcall restart) passing after the match has ended re-launches POSTMATCH
+        // (G_EndMatch): stay put, so endGame doesn't run twice and the vote (or the engine's exit) goes on
+        if (incomingMatchState == MATCH_STATE_POSTMATCH)
+            return false;
+        if (mapVote.holding())
+            return false; // map-vote.as loads the next map itself (a won vote, or a passed callvote map)
         match.stopAutorecord();
     }
 
@@ -463,6 +463,9 @@ void GT_InitGametype() {
 
     G_RegisterCallvote("anon", "<0-3>", "integer",
         "Hide names: 0 off, 1 everyone is Anonymous (Skill hidden), 2 revealed on death, 3 revealed at round end. Rounds are still rated");
+    // replaces the engine's map callvote (it keeps the engine's map list for the callvote menu), so the
+    // script knows a map vote from a nextmap one: see map-vote.as
+    G_RegisterCallvote("map", "<name>", "option", "Changes map");
     G_RegisterCallvote("vamp", "<0-100>", "integer",
         "Lifesteal: heal this % of the damage you deal to enemies, up to 500 HP (0 = off). Rounds with vamp on aren't rated");
 
