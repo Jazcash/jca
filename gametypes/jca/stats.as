@@ -7,7 +7,7 @@
 //   round:       num, map, winner (TEAM_ALPHA = 2, TEAM_BETA = 3, -1 draw), durationMs,
 //                winChance (alpha's predicted chance, -1 if unknown), rated, baseline,
 //                alphaName, betaName (team names as the scoreboard shows them, e.g. FORBIDDEN / ICY),
-//                players[]: id, name, team, alive, clutch, k, d, a, dg, dr,
+//                players[]: id, name, cname, team, alive, clutch, k, d, a, dg, dr,
 //                           mu0, sig0, mu1, sig1 (omitted for unrated players),
 //                           w {weapon: [shots, hits, damage, kills]}, kills {victim id: count},
 //                           ks, ksw (only if they killed someone while alive: their fastest horizontal
@@ -17,9 +17,11 @@
 //                           cv (only on a clutch: how many enemies were alive when they became the last
 //                           one alive on their team, so 3 = a 1v3), eb2 (only if > 0: Electrobolt shots that
 //                           killed 2+ enemies at once, "2-for-1s"). Optional fields, so STATS_VERSION stays 1
+//   cname (round players, match_end players, join; since 2026-12-04): the name with its ^colour codes, as the
+//                game shows it (name is the same with them removed). Optional, so STATS_VERSION stays 1
 //   match_end:   map, completed, scoreAlpha, scoreBeta, rounds,
-//                players[]: id, name, team (everyone on alpha/beta at the end)
-//   join:        id, name, ip ("addr:port" as the engine reports it), clan, model, skin, color, hand
+//                players[]: id, name, cname, team (everyone on alpha/beta at the end)
+//   join:        id, name, cname, ip ("addr:port" as the engine reports it), clan, model, skin, color, hand
 //                (on every enterGame, i.e. each map load too; used for smurf detection)
 //   leave:       id (on disconnect)
 //   cvars:       id, cvars {name: value} (client settings, once per connection; see client-settings.as.
@@ -92,6 +94,7 @@ int statsNow() {
 class RoundPlayerStats {
     String steamId;
     String name;
+    String colorName; // name with ^colour codes
     int team;
     int playerNum;
     Client@ client; // null once they disconnect
@@ -185,6 +188,7 @@ class RoundPlayerStats {
     String toJson() {
         String j = "{\"id\":" + jsonString(this.steamId)
             + ",\"name\":" + jsonString(this.name)
+            + ",\"cname\":" + jsonString(this.colorName)
             + ",\"team\":" + this.team
             + ",\"alive\":" + jsonBool(this.alive)
             + ",\"k\":" + this.kills
@@ -318,7 +322,8 @@ class StatsLogger {
                     continue;
                 }
                 roster += (roster.empty() ? "" : ",") + "{\"id\":" + jsonString(id)
-                    + ",\"name\":" + jsonString(client.name.removeColorTokens()) + ",\"team\":" + t + "}";
+                    + ",\"name\":" + jsonString(client.name.removeColorTokens()) + ",\"cname\":" + jsonString(client.name)
+                    + ",\"team\":" + t + "}";
             }
         }
 
@@ -366,6 +371,7 @@ class StatsLogger {
                 RoundPlayerStats@ p = RoundPlayerStats();
                 p.steamId = id;
                 p.name = ent.client.name.removeColorTokens();
+                p.colorName = ent.client.name;
                 p.team = t;
                 p.playerNum = ent.playerNum;
                 @p.client = @ent.client;
@@ -515,6 +521,7 @@ class StatsLogger {
         this.write(this.header("join")
             + ",\"id\":" + jsonString(id)
             + ",\"name\":" + jsonString(client.name.removeColorTokens())
+            + ",\"cname\":" + jsonString(client.name)
             + ",\"ip\":" + jsonString(client.getUserInfoKey("ip"))
             + ",\"clan\":" + jsonString(client.getUserInfoKey("clan"))
             + ",\"model\":" + jsonString(client.getUserInfoKey("model"))

@@ -93,7 +93,7 @@ gametypes/
                     (consumed by ~/jazcash.com, see server/utils/jca/ingest.ts there). Round player fields for the Hall of
                     Fame: ks/ksw (fastest kill), air (Air Rocket! awards), cv (clutch size: enemies alive when they became
                     their team's last one alive, tracked by clutchCheck on every kill and every ROUND frame) and eb2
-                    (Electrobolt shots killing 2+ enemies: EB kills by one player in the same frame, since EB pierces)
+                    (Electrobolt shots killing 2+ enemies: EB kills by one player in the same frame, since EB pierces). `cname` (name with its ^colour codes; `name` has them removed) on round players, match_end players and join lines, since 2026-12-04, so jazcash.com can draw names in their in-game colours (`server/utils/jca/color-names.ts` there)
     utils.as        Warmup/countdown setup, formatFloat
     join-rules.as   SpawnGhosting (countdown ghost move), PingLimit (g_jca_maxping), HandicapBlock
     telefrag-revive.as TelefragRevive: respawns players telefragged in the first 500ms of the countdown
