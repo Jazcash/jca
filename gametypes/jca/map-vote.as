@@ -23,7 +23,9 @@
 // "gamemap <winner>" itself, the same command the engine's G_ExitLevel uses. Until then
 // GT_MatchStateFinished holds POSTMATCH (holding()). Only a game that reaches its score/time limit
 // gets a vote (gameFinished): callvote map, nextmap and restart also pass through POSTMATCH (the
-// engine's G_EndMatch) with their own next map already decided. g_maplist is left alone, so map-pool.as and
+// engine's G_EndMatch) with their own next map already decided. One that passes while the vote is running
+// re-launches POSTMATCH; GT_MatchStateFinished sees that and calls cancel(), so the callvote wins (before
+// 2026-12-04 the hold refused it and the vote's map loaded anyway). g_maplist is left alone, so map-pool.as and
 // `callvote map` are unaffected. With nobody human on the server, or fewer than 2 other maps, there
 // is no vote and the engine's own rotation (g_maprotation) picks the next map as before.
 //
@@ -287,6 +289,19 @@ class MapVote {
                 G_CenterPrintMsg(null, this.tally()); // the page shows bars instead
             }
         }
+    }
+
+    // callvote map/nextmap/restart passed while the vote held POSTMATCH (GT_MatchStateFinished): the engine
+    // has already set its next map (level.forcemap), so drop ours and let POSTMATCH end the normal way
+    void cancel() {
+        if (!this.holding()) {
+            return;
+        }
+        bool announced = this.done;
+        this.open = false;
+        this.done = false;
+        this.publish(false);
+        G_PrintMsg(null, "^7Map vote cancelled: a callvote" + (announced ? " overrides ^3" + this.winner + "^7" : " passed") + ".\n");
     }
 
     // call every frame

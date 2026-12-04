@@ -355,8 +355,13 @@ bool GT_MatchStateFinished(int incomingMatchState) {
         match.startAutorecord();
 
     if (match.getState() == MATCH_STATE_POSTMATCH) {
-        if (mapVote.holding())
+        if (mapVote.holding()) {
+            // anything but the engine's postmatch timer (-> WAITEXIT) is callvote map/nextmap/restart (G_EndMatch
+            // re-launching POSTMATCH with its next map set): it wins, the engine then exits to its map as usual
+            if (incomingMatchState != MATCH_STATE_WAITEXIT)
+                mapVote.cancel();
             return false; // map-vote.as loads the winning map itself when the vote closes
+        }
         match.stopAutorecord();
     }
 
