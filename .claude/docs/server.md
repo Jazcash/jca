@@ -224,7 +224,9 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   The client ignores mouse and keys when embedded (`unbindall`): clicks would switch camera modes.
   Since 2026-12-04 (Jazcash) \` opens the console there: index.html's key filter lets \` through always, and
   every key while the console is open (the engine export `WF_ConsoleOpen` in `sdl/sdl_sys.c` says when), so
-  Esc closes it. Text typed without a command is `say`, which the relay only passes to its other viewers
+  Esc closes it. The client's settings are `web/autoexec.cfg` in `~/warfork-web/src` (packed into the boot data by
+  stage.sh): team colours relative to the followed player, sharper textures, shadows, no vsays, and since
+  2026-12-04 no team locations list (`cg_showTeamLocations 0`, Jazcash). Text typed without a command is `say`, which the relay only passes to its other viewers
   (`TV_Cmd_Say_f`), never into the game.
 - Every web client reaches the relay from one address (the bridge), so the relay tells them apart by qport.
   The browser build picks it at random (net_chan.c); with the engine's clock-based value they were all 0 and a
