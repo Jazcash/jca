@@ -201,6 +201,18 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
 - The browser client connects as a WarforkTV client (`cl_tvconnect`, connect type bit 1) and asks for multiview
   (`web/autoexec.cfg`), so it gets every player's view and picks one locally. Until 2026-12-03 it did neither and
   only ever saw the relay's own view.
+- Render size (2026-12-04, Jazcash wanted fullscreen sharp): the engine can't change its render size while
+  running (a mode change in `GLimp_SetMode` destroys the GL context, and cgame/UI only take the size at init), so
+  fullscreen, resizing and rotating never re-render at a new size; the canvas (`object-fit: contain`) scales it.
+  So the embedded page renders from the start at the largest 16:9 that fits the screen in device pixels (dpr
+  capped at 2, width at 2560, 1280 on phones/tablets), which is what fullscreen shows, and phones use the
+  landscape size even when held upright (before this a phone held upright rendered 390x219). The browser build
+  skips the engine's clamp of vid_width/vid_height to SDL's only display mode, the screen in CSS pixels
+  (`#ifndef __EMSCRIPTEN__` in `client/cl_vid.c`, commit c32e9c79 in `~/warfork-web/src`). A real live resize
+  would need the renderer to resize the canvas and its screen-sized framebuffers in place and cgame/UI to take a
+  new size. The previous client files are in `~/warfork-web/backup-client-20261204-2035` (copy them back into
+  /var/www/jca-webclient, with fresh .gz copies, to roll back). The site's fullscreen button
+  (`JcaWebClient.vue`) toggles, locks Android to landscape, and on iPhones (no element fullscreen) fills the window.
 - Viewer controls (2026-12-03): clicking into the view lets the visitor step through players with the mouse wheel
   (the page stops steering it until they click outside); scoreboard eyes (red: on screen) switch to a living player
   until they die, by live.json players[].num; a "Free cam" button flies the cgame's demo free fly camera around

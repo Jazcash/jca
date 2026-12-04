@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-04
+- The game view on the [live page](https://jazcash.com/jca/live) is sharp in fullscreen, on phones too (it was drawn at a small size and scaled up). The fullscreen button now also exits fullscreen and is easier to hit, Android phones turn to landscape, and on iPhones it fills the window.
 - `callvote nextmap` now brings up the map vote, the same as when a game ends, instead of going straight to the next map in the rotation. `callvote restart` is turned off.
 - The [live page](https://jazcash.com/jca/live) scoreboard shows each player's country flag, like the in-game one.
 - A `callvote map` (or `callvote nextmap`/`restart`) that passes while the end-of-game map vote is running now wins: the vote is cancelled. Before, the map vote's pick loaded anyway.
