@@ -73,7 +73,7 @@ All of them are in git under `server/` and deployed with `scripts/deploy-config.
 - Rolling back is `scripts/deploy.sh <older-commit>`. Don't hand-copy files or make backup folders.
 - If the live copy differs from the `deployed` tag (someone edited the server directly) it stops. Commit those changes into the repo, then rerun with `--force`.
 - A pak the server hasn't seen before only loads after `scripts/rcon.py maplist rebuild` (`FS_Rescan`) or a restart; the script says when. With many new paks prefer a restart when the server is empty: `maplist rebuild` with 76 new paks on disk hung the live server (see [Maps](#maps)).
-- After the next map change, check the log for compile errors: `grep -n -A5 -i "error\|warning" ~/.local/share/warfork-2.1/basewf/wfconsole.log | tail -40`. If the gametype fails to compile the server falls back and players notice, so roll back straight away.
+- After the next map change, check the log for compile errors: `grep -n -A5 -i "error\|warning" ~/.local/share/warfork-2.1/basewf/wfconsole.log | tail -40`. If the gametype fails to compile the server falls back and players notice, so roll back straight away. A map load you start yourself with `scripts/rcon.py map <name>` is different: the engine redirects everything printed while an rcon command runs to the rcon reply, so that load's `SpawnServer`/`Initializing script` lines (and any compile errors) are in `rcon.py`'s output and never reach `wfconsole.log`. Keep that output (don't send it to /dev/null). Don't filter the log with `grep -v -A1 "^Rcon from"`-style tricks either: that prints the password line that follows each rcon header.
 
 ## Compile-check
 
