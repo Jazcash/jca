@@ -55,7 +55,7 @@ Every round the server also appends a line of JSON to `stats/jca-events.jsonl` i
 - Each round records, per player: name, team, kills, deaths, assists, damage dealt and taken, whether they survived or won a clutch (last one alive on their team against 2 or more), rating before and after, who they killed, and per-weapon shots, hits, damage and kills.
 - Match start and end are recorded too, with the final score and who was on each team at the end. Players who leave before the end count as having abandoned the match.
 - The file is only ever appended to. It is the source of truth: the website's database can be rebuilt from it at any time.
-- Only rated rounds count towards a player's stats on the site (totals, maps, weapons, nemesis, match record) and the Hall of Fame. Unrated rounds (vamp, fewer than 2 players a side, and before 2026-12-01 a 90%+ favourite winning) are still logged and shown on the Rounds page.
+- Only rated rounds count towards a player's stats on the site (totals, maps, weapons, nemesis, match record) and the Hall of Fame. Unrated rounds (vamp, fewer than 2 players a side, and before 2026-12-01 a 90%+ favourite winning) are still logged and shown on the game and round pages.
 
 If you have latency issues that you didn't have on ITK EU, try a VPN. Donations towards server hosting (and, if there's enough, servers in other locations) go through Ko-fi: [jazcash.com/jca/donate](https://jazcash.com/jca/donate) shows the total and recent donations (anyone who donates privately on Ko-fi is listed as Anonymous).
 
