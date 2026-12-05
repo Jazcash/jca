@@ -52,7 +52,7 @@ bool GT_Command(Client@ client, const String& cmdString, const String& argsStrin
         anon.cmdPlayers(client, cmdString == "spectators", cmdString);
         return true;
     } else if (cmdString == "mark") {
-        replayMarks.cmdMark(client);
+        replayMarks.cmdMark(client, argsString);
         return true;
     } else if (cmdString == "fish") {
         G_PrintMsg(client.getEnt(), client.getUserInfoKey("steam_id") + "\n");

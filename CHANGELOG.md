@@ -9,7 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-05
-- Replay marks: type `mark` in the console during a game (players and spectators) to mark that moment for the replay. On the game's [replay page](/jca/games), every mark shows as a line on the trackbar in the marker's team colour (yellow for spectators) and in a list under the view with who marked it; click one to jump to 10 seconds before it. Tip: bind it to a key, e.g. `bind m mark`.
+- Replay marks: type `mark` in the console during a game (players and spectators) to mark that moment for the replay, or add a short note: `mark triple EB`. On the game's [replay page](/jca/games), every mark shows as a line on the trackbar in the marker's team colour (yellow for spectators) and in a list under the view with who marked it and their note; click one to jump to 10 seconds before it. Tip: bind it to a key, e.g. `bind m mark`.
 - When everyone has left the server for 30 seconds, it goes back to wfca1, so the next game starts there.
 - The site now says "Skill" everywhere, like the in-game scoreboard, instead of "Rating" (leaderboard, player, game and round pages). The console line after each round says `Skill: 71 (+0.3)` too.
 - The game view on the Live page and in replays now shows how many enemies are alive at the top of the screen, and the right count for your team (one side was blank or showed the other team's number).
