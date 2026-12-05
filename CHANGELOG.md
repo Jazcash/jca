@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-05
+- The game hotkeys on the [live page](https://jazcash.com/jca/live) now work without going fullscreen too: click into the game view, then Tab shows the scoreboard and Enter (or T/Y) opens the chat with the other people watching on the site.
 - New [Discord](https://discord.com/channels/320733227570429963/1575804072840134858) link at the top of the site, to the JCA channel.
 - Hover over a map name anywhere on the [site](https://jazcash.com/jca) (rounds, players, live) to see a picture of the map.
 - The maps for [live](https://jazcash.com/jca/live) page notifications are now picked from a searchable list of the server's maps, so a typo can't stop them working.

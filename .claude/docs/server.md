@@ -228,9 +228,13 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   stage.sh): team colours relative to the followed player, sharper textures, shadows, no vsays, and since
   2026-12-04 no team locations list (`cg_showTeamLocations 0`, Jazcash). Text typed without a command is `say`, which the relay only passes to its other viewers
   (`TV_Cmd_Say_f`), never into the game.
-  Fullscreen hotkeys (2026-12-04, Jazcash): the site posts `{ type: 'fullscreen', on }` to the view (and focuses it);
-  in fullscreen index.html binds Tab `+scores` and Enter, KP_Enter, T and Y to `messagemode` and lets those keys
-  through its filter. That chat is viewer-only (the relay's `TV_Cmd_Say_f`, anonymous, the relay's flood limit is
+  Hotkeys (2026-12-04 in fullscreen only; since 2026-12-05 always, Jazcash): index.html binds Tab `+scores` and
+  Enter, KP_Enter, T and Y to `messagemode` from engine start (`applyBinds`) and always lets those keys through its
+  filter, so they work whenever the view has the keyboard: after a click into it, or on going fullscreen (the site
+  posts `{ type: 'fullscreen', on }` and focuses the view; the message now only shows the hint). Enter in fullscreen
+  was confirmed working by Jazcash on 2026-12-05; the 2026-12-04 version did nothing outside fullscreen, which is
+  what made it look broken. Client files before the 2026-12-05 change: `~/warfork-web/backup-client-20261205-hotkeys`
+  (index.html only; install a new index.html and its .gz by rename, as web/install.sh does, no rebuild needed). That chat is viewer-only (the relay's `TV_Cmd_Say_f`, anonymous, the relay's flood limit is
   the only moderation; Jazcash chose this knowing it never reaches the game). T/Y are plain `say` too: a viewer has
   no team, and the relay would print an unknown `say_team` literally. `WF_ConsoleOpen` returns 1 for the chat line
   (`key_message`) as well as the console, so every key (Esc included) reaches the engine while typing. Client
