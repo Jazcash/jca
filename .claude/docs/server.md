@@ -271,6 +271,16 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   unpause first), speed (`timescale`), restart. Space and the arrow keys do pause and ±5s inside the view too. No chat
   binds in a replay. No engine rebuild was needed: demo playback and the demo state export were already in the build.
   Previous index.html: `~/warfork-web/backup-client-20261205-replays`.
+- Alive-count icons in the HUD (2026-12-05, Jazcash noticed the enemy side missing): the client is built from newer
+  source, which inserted `CS_MOVEMENT` at configstring 32, so it moves every configstring from a 2.15 stream up by one
+  (`CL_ParseConfigstringCommand`, `cl_legacyConfigstrings`). The gametype's `STAT_MESSAGE_ALPHA/BETA` hold configstring
+  *indices* (CS_GENERAL, the alive counts the HUD draws with `drawStringRepeatConfigString`), which weren't moved: the
+  alpha count read an empty slot and the beta side showed the alpha count. cgame now adds 1 to `STAT_MESSAGE_*` values
+  >= CS_MOVEMENT on its own copies of each snapshot (`CG_RemapLegacyStats`, cg_ents.cpp; never on the client's, which
+  is the next delta's base), told by the cvar `cl_legacyConfigstrings` (cgame looks it up with no flags: `Cvar_Get`
+  with CVAR_READONLY resets an existing cvar to the default, which hid the flag in the first try). Any other stat or
+  value that carries a configstring index from a 2.15 server needs the same. Previous client files:
+  `~/warfork-web/backup-client-20261205-hudcs`.
 - Every web client reaches the relay from one address (the bridge), so the relay tells them apart by qport.
   The browser build picks it at random (net_chan.c); with the engine's clock-based value they were all 0 and a
   second viewer took over the first one's connection (the page hung on "Connecting to the server").
