@@ -28,7 +28,9 @@ const array<String> TIPS = {
     "Skill ratings use OpenSkill. Read more at {jazcash.com/jca/about#ratings}",
     "Got an idea for a new Hall of Fame award? Leave it on the Warfork Discord",
     "Scoreboard flags use the country on your Steam profile, or your IP's country if your profile doesn't set one",
-    "Your rating only goes up by winning rounds. Kills and damage don't count"
+    "Your rating only goes up by winning rounds. Kills and damage don't count",
+    "You can now watch replays directly in your browser at {jazcash.com/jca/games}",
+    "{callvote anon 1} hides player names. Pass {2} to reveal names on death, or {3} to reveal names at round end"
 };
 
 Cvar g_jca_tip = Cvar("g_jca_tip", "0", 0);
