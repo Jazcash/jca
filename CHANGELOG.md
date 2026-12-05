@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-05
+- Player names on the site are now white unless they have colours in them, as in game, instead of red or blue for their team on the game and round pages.
 - The site now lists [games](https://jazcash.com/jca/games) instead of rounds. Each game has its own page with the final score, everyone's totals for the game (including their rating change) and a summary of every round, which links to the round's own page as before. The full [round list](https://jazcash.com/jca/rounds) is still there too.
 - Anon mode (`callvote anon`) now shows names as blank instead of "Anonymous" in the scoreboard, kill feed, chat and crosshair. Server messages and the [live page](https://jazcash.com/jca/live) still say "Anonymous".
 - Fixed the [live page](https://jazcash.com/jca/live) tab closing itself in free cam: Ctrl was a fly-down key, and Ctrl+W closes the browser tab. Use C or Space to fly down and up.
