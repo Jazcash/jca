@@ -462,7 +462,7 @@ void GT_InitGametype() {
     ratings.load();
 
     G_RegisterCallvote("anon", "<0-3>", "integer",
-        "Hide names: 0 off, 1 everyone is Anonymous (Skill hidden), 2 revealed on death, 3 revealed at round end. Rounds are still rated");
+        "Hide names: 0 off, 1 names blank (Skill hidden), 2 revealed on death, 3 revealed at round end. Rounds are still rated");
     // replaces the engine's map callvote (it keeps the engine's map list for the callvote menu), so the
     // script knows a map vote from a nextmap one: see map-vote.as
     G_RegisterCallvote("map", "<name>", "option", "Changes map");

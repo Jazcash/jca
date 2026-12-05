@@ -10,7 +10,7 @@
 //   v, t (unix seconds), server, map, matchState ("warmup" | "countdown" | "playtime" | "postmatch"),
 //   roundState ("none" | "countdown" | "round" | "finished" | "post"), round (rounds started this match),
 //   roundTimeMs (time into the current round, 0 outside ROUND), vamp (g_jca_vamp percent),
-//   anon (g_jca_anon mode 0-3; hidden players have name "Anonymous", id "", and skill is "-" for everyone),
+//   anon (g_jca_anon mode 0-3; hidden players have name "Anonymous" (blank in game), id "", and skill is "-" for everyone),
 //   maxPerTeam (g_teams_maxplayers), camera (the livestream camera client is connected, camera.as),
 //   follow (playerNum the camera director picks: the best living player, -1 for none; camera.as),
 //   cameraJoined (unix time the camera last entered the game, 0 if not this map; camera.sh uses it),

@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-05
+- Anon mode (`callvote anon`) now shows names as blank instead of "Anonymous" in the scoreboard, kill feed, chat and crosshair. Server messages and the [live page](https://jazcash.com/jca/live) still say "Anonymous".
 - Fixed the [live page](https://jazcash.com/jca/live) tab closing itself in free cam: Ctrl was a fly-down key, and Ctrl+W closes the browser tab. Use C or Space to fly down and up.
 - If nobody is playing when you open the [live page](https://jazcash.com/jca/live), the view starts in free cam so you can fly around the map.
 - The spectator that shows the game on the [live page](https://jazcash.com/jca/live) is now called JCA TV in game (was JCA Web Relay).

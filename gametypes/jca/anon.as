@@ -1,6 +1,7 @@
 // Anonymous mode: `callvote anon <0-3>`.
 //   0  off
-//   1  everyone (players, spectators, bots) is shown as "Anonymous", and the Skill and flag columns are blank
+//   1  everyone's (players, spectators, bots) name is blank in the game (scoreboard, kill feed, chat, crosshair),
+//      the Skill and flag columns are blank, and our own chat messages call them "Anonymous"
 //   2  like 1, but a player who dies in a round is revealed to everyone until the next countdown
 //   3  like 1, but everyone is revealed when a round ends, until the next countdown
 // Ratings, stats and the events log are unaffected: the server still knows who everyone is.
@@ -36,7 +37,12 @@
 Cvar g_jca_anon = Cvar("g_jca_anon", "0", 0);
 
 const int ANON_MAX = 3;
-const String ANON_NAME = "Anonymous";
+const String ANON_NAME = "Anonymous"; // in our own messages, the players command and jca-live.json
+// The name in the anonymous configstring: blank (Jazcash, 2026-12-05; it was ANON_NAME). A bare colour code,
+// because the client (CG_LoadClientInfo) turns an empty name into "badname". Its cleanname is then empty,
+// which the client handles (cg_cmds name completion skips it). Side effect: a chat line containing "^7"
+// flashes the taskbar of every hidden player (cg_chat.cpp's own-name highlight), as "anonymous" did before.
+const String ANON_INFO_NAME = "^7";
 
 class AnonMode {
     array<bool> revealed; // by playerNum. mode 2: died this round
@@ -70,9 +76,9 @@ class AnonMode {
 
     String modeText(int m) {
         switch (m) {
-        case 1: return "everyone is Anonymous";
-        case 2: return "everyone is Anonymous, players are revealed when they die";
-        case 3: return "everyone is Anonymous, all players are revealed when the round ends";
+        case 1: return "names are hidden";
+        case 2: return "names are hidden, players are revealed when they die";
+        case 3: return "names are hidden, all players are revealed when the round ends";
         }
         return "off";
     }
@@ -114,7 +120,7 @@ class AnonMode {
         int m = G_ModelIndex("$models/players/" + model);
 
         if (anonymous) {
-            return "\\name\\" + ANON_NAME + "\\hand\\" + client.hand + "\\m\\" + m;
+            return "\\name\\" + ANON_INFO_NAME + "\\hand\\" + client.hand + "\\m\\" + m;
         }
         String steamId = client.getUserInfoKey("steam_id");
         if (steamId.empty()) {
