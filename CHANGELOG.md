@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-05
+- Automatic balancing can now move a single player in very lopsided uneven games: when a team is 90% or more favoured in a 4v3 (say), one player from the bigger team may move to the smaller one if that's fairer than any swap. A 4v3 at 97% stayed that way because the best swap only reached 79%, while moving one player would have made it 58%.
 - Replay marks: type `mark` in the console during a game (players and spectators) to mark that moment for the replay, or add a short note: `mark triple EB`. On the game's [replay page](/jca/games), every mark shows as a line on the trackbar in the marker's team colour (yellow for spectators) and in a list under the view with who marked it and their note; click one to jump to 10 seconds before it. Tip: bind it to a key, e.g. `bind m mark`.
 - When everyone has left the server for 30 seconds, it goes back to wfca1, so the next game starts there.
 - The site now says "Skill" everywhere, like the in-game scoreboard, instead of "Rating" (leaderboard, player, game and round pages). The console line after each round says `Skill: 71 (+0.3)` too.

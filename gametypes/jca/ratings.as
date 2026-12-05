@@ -64,6 +64,12 @@ const double AUTOSWAP_MIN_CUT = 0.5;         // ...or if it at least halves the 
 const int AUTOSWAP_COOLDOWN_ROUNDS = 0;      // a swapped player isn't swapped again for this many rounds
 // (0 = no cooldown: Jazcash is testing without it since 2026-12-01; it was 10)
 
+// Even more lopsided games with uneven team sizes: one settled player may move from the
+// bigger team to the smaller one (4v3 -> 3v4), with the same fairness tests as a swap.
+// 2026-12-05, Jazcash: a 4v3 at 97% stayed that way because the best swap reached 79%,
+// while moving one player alone would have made it 58%. Only at 90%+ (Jazcash's choice).
+const double AUTOMOVE_TRIGGER_POINTS = 80.0; // 90% - 10% or worse
+
 class PlayerRating {
     String steamId;
     String name;
@@ -623,6 +629,9 @@ class RatingSystem {
     // one pair of players may also swap teams (on top of any newcomer moves), as long as
     // that gets it within 67.5% (or at least halves the gap, AUTOSWAP_MIN_CUT) and neither
     // was swapped in the last AUTOSWAP_COOLDOWN_ROUNDS.
+    // At AUTOMOVE_TRIGGER_POINTS (90%) or worse, when the team sizes differ by one, moving
+    // one settled player from the bigger team to the smaller one is also a candidate,
+    // under the same tests; the fairest of the swap and the move wins.
     int balanceNewcomers(const String &in reason) {
         array<Client@> clients;
         array<double> mus;
@@ -662,12 +671,16 @@ class RatingSystem {
 
         double currentGap = this.splitGap(mus, sigmaSqs, currentMask);
         bool trySwaps = currentGap >= AUTOSWAP_TRIGGER_POINTS;
+        bool tryMoves = currentGap >= AUTOMOVE_TRIGGER_POINTS;
 
         // best split from newcomer moves alone, and best that also swaps one pair
         double bestGap = -1, swapGap = -1;
         int bestMoves = 0, swapMoves = 0;
         uint bestMask = currentMask, swapMask = currentMask;
         int swapA = -1, swapB = -1;
+        double moveGap = -1;
+        int moveMoves = 0;
+        uint moveMask = currentMask;
         for (uint flip = 0; flip < (uint(1) << k); flip++) {
             uint mask = currentMask;
             for (uint b = 0; b < k; b++) {
@@ -699,6 +712,31 @@ class RatingSystem {
                 bestGap = gap;
                 bestMoves = moves;
                 bestMask = mask;
+            }
+
+            if (tryMoves && countAlpha != n - countAlpha) {
+                // one settled player from the bigger team to the smaller one
+                bool fromAlpha = countAlpha > n - countAlpha;
+                for (uint i = 0; i < n; i++) {
+                    bool onAlpha = (mask & (uint(1) << i)) != 0;
+                    if (!swappable[i] || onAlpha != fromAlpha) {
+                        continue;
+                    }
+                    uint m = mask ^ (uint(1) << i);
+                    double g = onAlpha
+                        ? abs(this.winChance(muA - mus[i], sA - sigmaSqs[i], muB + mus[i], sB + sigmaSqs[i]) - 0.5) * 200.0
+                        : abs(this.winChance(muA + mus[i], sA + sigmaSqs[i], muB - mus[i], sB - sigmaSqs[i]) - 0.5) * 200.0;
+                    int mv = this.bitCount(m ^ currentMask);
+                    if (mv == 0) {
+                        continue;
+                    }
+                    if (moveGap < 0 || g < moveGap - AUTOBALANCE_TIE_POINTS
+                        || (g < moveGap + AUTOBALANCE_TIE_POINTS && mv < moveMoves)) {
+                        moveGap = g;
+                        moveMoves = mv;
+                        moveMask = m;
+                    }
+                }
             }
 
             if (!trySwaps) {
@@ -733,14 +771,20 @@ class RatingSystem {
 
         bool swapped = false;
         bool swapFair = swapGap >= 0 && (swapGap <= AUTOSWAP_TARGET_POINTS || swapGap <= currentGap * AUTOSWAP_MIN_CUT);
-        if (trySwaps && bestGap > AUTOSWAP_TARGET_POINTS && swapFair && swapGap < bestGap) {
-            bestGap = swapGap;
-            bestMask = swapMask;
-            swapped = true;
-            // the swapped pair may have been newcomers moving anyway; only settled players
-            // who changed team get the cooldown
+        bool moveFair = moveGap >= 0 && (moveGap <= AUTOSWAP_TARGET_POINTS || moveGap <= currentGap * AUTOSWAP_MIN_CUT);
+        // the single move only if it's fairer than the swap (or the swap isn't allowed)
+        bool useMove = tryMoves && moveFair && (!swapFair || moveGap < swapGap - AUTOBALANCE_TIE_POINTS
+            || (moveGap < swapGap + AUTOBALANCE_TIE_POINTS && moveMoves < swapMoves));
+        if (trySwaps && bestGap > AUTOSWAP_TARGET_POINTS && (swapFair || useMove)
+            && (useMove ? moveGap : swapGap) < bestGap) {
+            uint lastResort = useMove ? moveMask : swapMask;
+            bestGap = useMove ? moveGap : swapGap;
+            bestMask = lastResort;
+            swapped = !useMove; // a move is named like any other move in chat
+            // the swapped/moved players may have been newcomers moving anyway; only settled
+            // players who changed team get the cooldown
             for (uint i = 0; i < n; i++) {
-                bool movedNow = ((swapMask ^ currentMask) & (uint(1) << i)) != 0;
+                bool movedNow = ((lastResort ^ currentMask) & (uint(1) << i)) != 0;
                 if (movedNow && !teamManager.isNewcomer(clients[i])) {
                     teamManager.markSwapped(clients[i]);
                 }
