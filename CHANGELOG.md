@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-05
+- The spectator that shows the game on the [live page](https://jazcash.com/jca/live) is now called JCA TV in game (was JCA Web Relay).
 - Chatting while watching on the [live page](https://jazcash.com/jca/live) works now (messages weren't showing up), and if you're signed in with Steam on the site your messages show your latest in-game name (or your Steam name if you've never played) instead of a random one.
 - The game hotkeys on the [live page](https://jazcash.com/jca/live) now work without going fullscreen too: click into the game view, then Tab shows the scoreboard and Enter (or T/Y) opens the chat with the other people watching on the site.
 - New [Discord](https://discord.com/channels/320733227570429963/1575804072840134858) link at the top of the site, to the JCA channel.

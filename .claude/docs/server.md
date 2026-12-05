@@ -160,7 +160,7 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
 
 - `warfork-webrelay.service`: `~/warfork-web/relay/wftv_server.x86_64` (WarforkTV relay) with HOME `~/warfork-web/tvhome`
   (its `tvserver_autoexec.cfg` there overrides the install's), on 127.0.0.1:44491 only, `tv_public 0`,
-  connected to 127.0.0.1:44400 as "JCA Web Relay". `+set tv_maxmvclients 64` in its unit (the default 4 can
+  connected to 127.0.0.1:44400 as "JCA TV" (`tv_name` in tvhome's tvserver_autoexec.cfg; "JCA Web Relay" until 2026-12-05, Jazcash). `+set tv_maxmvclients 64` in its unit (the default 4 can
   only be raised at startup): past that many, browser viewers get the relay's single view and can't pick players. It takes one of the live server's `sv_maxmvclients` (4)
   slots, like the camera. The gametype leaves it out of human counts through `isBroadcaster` (camera.as);
   before that existed it counted as a map-vote voter and showed in live.json `specs`.
@@ -172,7 +172,7 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   same to the relay); before its first connect it retries every 3s indefinitely, so starting while the server
   is still in steamcmd is fine. The unit's source copy is `~/warfork-web/warfork-webrelay.service`; after editing,
   copy it to /etc/systemd/system, `daemon-reload` and `reenable`. Check it's connected: `scripts/rcon.py status`
-  lists `JCA Web Relay`. Its journal arrives in bursts (stdout is buffered); `tvhome/.../basewf/tvconsole.log` is current.
+  lists `JCA TV`. Its journal arrives in bursts (stdout is buffered); `tvhome/.../basewf/tvconsole.log` is current.
 - Delay (2026-12-03, Jazcash: "as little delay as possible", in step with the page scoreboard): the stock relay
   holds everything back 30s (`RELAY_GLOBAL_DELAY` in a public build) with a 3s floor, so the relay is our own
   build of the live server's source (2.15, commit 82128e31, worktree `~/warfork-web/relay-src` on branch
@@ -245,7 +245,7 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   fixed the same day).
   Previous binary: `~/warfork-web/relay/wftv_server.x86_64.bak-20261205`. The running binary can't be
   overwritten in place ("Text file busy"): copy to a .new name and `mv` it over, then restart the unit
-  (browser viewers reconnect by themselves; the game only sees "JCA Web Relay" rejoin).
+  (browser viewers reconnect by themselves; the game only sees "JCA TV" rejoin).
   Viewer names (2026-12-05, Jazcash): a visitor signed in on the site gets their latest alias (or Steam name) as
   the view's `name` (the site posts `{ type: 'name', name }`, index.html strips it to printable ASCII without
   `" \ ;` and runs `name "<x>"`); the relay's `TV_Downstream_FixName` still applies (uniqueness, length).
