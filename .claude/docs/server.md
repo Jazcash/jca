@@ -245,7 +245,11 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   fixed the same day).
   Previous binary: `~/warfork-web/relay/wftv_server.x86_64.bak-20261205`. The running binary can't be
   overwritten in place ("Text file busy"): copy to a .new name and `mv` it over, then restart the unit
-  (browser viewers reconnect by themselves; the game only sees "JCA Web Relay" rejoin). That chat is viewer-only (the relay's `TV_Cmd_Say_f`, anonymous, the relay's flood limit is
+  (browser viewers reconnect by themselves; the game only sees "JCA Web Relay" rejoin).
+  Viewer names (2026-12-05, Jazcash): a visitor signed in on the site gets their latest alias (or Steam name) as
+  the view's `name` (the site posts `{ type: 'name', name }`, index.html strips it to printable ASCII without
+  `" \ ;` and runs `name "<x>"`); the relay's `TV_Downstream_FixName` still applies (uniqueness, length).
+  Otherwise the engine's random name (`CL_RandomName`, no Steam in the browser) stays. That chat is viewer-only (the relay's `TV_Cmd_Say_f`, anonymous, the relay's flood limit is
   the only moderation; Jazcash chose this knowing it never reaches the game). T/Y are plain `say` too: a viewer has
   no team, and the relay would print an unknown `say_team` literally. `WF_ConsoleOpen` returns 1 for the chat line
   (`key_message`) as well as the console, so every key (Esc included) reaches the engine while typing. Client
