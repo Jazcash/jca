@@ -33,5 +33,6 @@ jca/client-settings.as;
 jca/map-sounds.as;
 jca/camera.as;
 jca/tips.as;
+jca/empty-map.as;
 
 legacy/quake1.as;

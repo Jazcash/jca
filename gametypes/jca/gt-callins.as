@@ -296,6 +296,7 @@ void GT_ThinkRules() {
     mapVote.think();
     clientSettings.think();
     warmupTips.think();
+    emptyMapReset.think();
 
     // print count of players alive and show class icon in the HUD
 
