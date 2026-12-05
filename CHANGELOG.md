@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-05
+- The site now says "Skill" everywhere, like the in-game scoreboard, instead of "Rating" (leaderboard, player, game and round pages). The console line after each round says `Skill: 71 (+0.3)` too.
 - The game view on the Live page and in replays now shows how many enemies are alive at the top of the screen, and the right count for your team (one side was blank or showed the other team's number).
 - Replays: every game from about the last week has a Watch button on the [games page](/jca/games) and on its game page. It plays the game in your browser with the scoreboard beside it as it was at that moment: pause, skip back and forward, seek, change speed, jump to a round, switch players or fly around. You can also download the demo to watch it in Warfork.
 - Player names on the site are now white unless they have colours in them, as in game, instead of red or blue for their team on the game and round pages.

@@ -534,7 +534,7 @@ class RatingSystem {
                 RoundParticipant@ p = this.participants[i];
                 if (@p.rating != null && @p.client != null && this.steamIdOf(p.client) == p.rating.steamId) {
                     String reason = "needs " + RATING_MIN_TEAM_SIZE + "+ players per team";
-                    G_PrintMsg(p.client.getEnt(), "Rating: " + this.displayValue(p.rating) + " (no change, " + reason + ")\n");
+                    G_PrintMsg(p.client.getEnt(), "Skill: " + this.displayValue(p.rating) + " (no change, " + reason + ")\n");
                 }
             }
             this.participants.resize(0);
@@ -581,7 +581,7 @@ class RatingSystem {
             // reads "+0.3" rather than "+0" (or a misleading "+1" when it just crosses a .5).
             double change = this.exactDisplayValue(r) - before;
             if (@p.client != null && this.steamIdOf(p.client) == r.steamId) {
-                G_PrintMsg(p.client.getEnt(), "Rating: " + this.displayValue(r) + " (" + this.formatChange(change) + ")\n");
+                G_PrintMsg(p.client.getEnt(), "Skill: " + this.displayValue(r) + " (" + this.formatChange(change) + ")\n");
             }
         }
 
