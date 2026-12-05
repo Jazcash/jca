@@ -51,6 +51,9 @@ bool GT_Command(Client@ client, const String& cmdString, const String& argsStrin
     } else if (cmdString == "players" || cmdString == "spectators") {
         anon.cmdPlayers(client, cmdString == "spectators", cmdString);
         return true;
+    } else if (cmdString == "mark") {
+        replayMarks.cmdMark(client);
+        return true;
     } else if (cmdString == "fish") {
         G_PrintMsg(client.getEnt(), client.getUserInfoKey("steam_id") + "\n");
         return true;
@@ -297,6 +300,7 @@ void GT_ThinkRules() {
     clientSettings.think();
     warmupTips.think();
     emptyMapReset.think();
+    replayMarks.think();
 
     // print count of players alive and show class icon in the HUD
 
@@ -511,6 +515,7 @@ void GT_InitGametype() {
     // add commands
     G_RegisterCommand("gametype");
     G_RegisterCommand("fish");
+    G_RegisterCommand("mark");
     G_RegisterCommand("mapvote");
     // anon.as: these print names and Steam IDs
     G_RegisterCommand("players");

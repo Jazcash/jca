@@ -34,5 +34,6 @@ jca/map-sounds.as;
 jca/camera.as;
 jca/tips.as;
 jca/empty-map.as;
+jca/marks.as;
 
 legacy/quake1.as;
