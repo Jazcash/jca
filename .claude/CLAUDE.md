@@ -31,13 +31,14 @@ One small VPS (OVH, 4 vCPU, 3.8GB RAM, 80GB disk) runs everything:
              stats/jca-events.jsonl    append-only match/round/join log  --->  jazcash.com ingests
              stats/jca-live.json       scoreboard, up to 10x a second    --->  jazcash.com/jca/live
              stats/jca-maps.json       installed maps + rotation         --->  jazcash.com/jca/maps
+             demos/server/*.wfdz22     a demo of every game (engine)     --->  jazcash.com/jca/watch/<game>
    reads     stats/jca-announce.txt    Hall of Fame medals to print      <---  jazcash.com writes
              stats/jca-countries.txt   scoreboard flags                  <---  jazcash.com writes
              stats/jca-maptitles.txt   map titles for the map vote page  <---  jazcash.com writes
              stats/jca-rotation.txt    the map rotation (g_maplist)      <---  jazcash.com/jca/admin/maps writes
 
  jazcash.com (Nuxt 3 under pm2, repo ~/jazcash.com, SQLite at ~/jca-data/jca.db)
-   /jca/* pages: leaderboard, live, rounds, players, maps, Hall of Fame, changes (reads this repo's CHANGELOG.md), about,
+   /jca/* pages: leaderboard, live, games (+ replays), rounds, players, maps, Hall of Fame, changes (reads this repo's CHANGELOG.md), about,
             donate (Ko-fi webhook -> ~/jca-data/donations.jsonl)
 ```
 

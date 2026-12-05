@@ -103,6 +103,7 @@ HTTP port bind failure (2026-11-27, 23:18 UTC): on a `systemctl restart` the new
 
 - `stats/jca-events.jsonl`: append-only, live player data, the source of everything on jazcash.com. Never truncate or rewrite it. If you change the line format, bump `STATS_VERSION` in stats.as and update `~/jazcash.com/server/utils/jca/ingest.ts`.
 - `ratings/jca.txt`: one player per line, `<steam_id> <mu> <sigma> <rounds> <name>`. Live player data: don't delete or overwrite it without asking.
+- `demos/server/*.wfdz22` (in the write directory): the engine records a demo of every game by itself (`g_autorecord`, on by default; from the end of warmup to POSTMATCH) and keeps the newest `g_autorecord_maxdemos` (200, ~1.4GB, about a week), deleting older ones. jazcash.com/jca/watch/<game> plays them in the browser and offers them for download (`~/jazcash.com/server/utils/jca/demos.ts`, website docs "Watch page"). Raising the limit costs ~7MB of disk per game. A `.rec` file is one being recorded.
 - `~/jca-data/`: the website's SQLite db (derived from the event log, can be rebuilt), session secret, GeoIP database, IP backfill. See the website docs.
 
 ## Deploying config
@@ -260,6 +261,16 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   no team, and the relay would print an unknown `say_team` literally. `WF_ConsoleOpen` returns 1 for the chat line
   (`key_message`) as well as the console, so every key (Esc included) reaches the engine while typing. Client
   files before this change: `~/warfork-web/backup-client-20261204-hotkeys`.
+- Replays (2026-12-05, Jazcash): `?embed=1&demourl=/jca/demos/<game id>.wfdz22` plays a game's demo instead of
+  connecting (jazcash.com/jca/watch/<game>, website docs "Watch page"). index.html fetches the file (only `/jca/demos/`
+  paths are accepted) while the engine loads, holding the engine's start with a run dependency (`Module.preRun`), writes
+  it to `/basewf/demos/jca_replay.wfdz22` and starts with `+demo jca_replay`; map bundles then come on demand as for the
+  live view (cl_web.c's precache wait). It posts `{ type: 'wf-demo', playing, paused, time, duration }` every 250ms
+  (`WF_GetDemoState`; time = ms since the demo's first frame) and takes `{ type: 'demo', cmd, value }`: pause/play
+  (`demopause` toggles, so it tracks the state), jump/seek (`demojump`; the engine only jumps while playing, so these
+  unpause first), speed (`timescale`), restart. Space and the arrow keys do pause and ±5s inside the view too. No chat
+  binds in a replay. No engine rebuild was needed: demo playback and the demo state export were already in the build.
+  Previous index.html: `~/warfork-web/backup-client-20261205-replays`.
 - Every web client reaches the relay from one address (the bridge), so the relay tells them apart by qport.
   The browser build picks it at random (net_chan.c); with the engine's clock-based value they were all 0 and a
   second viewer took over the first one's connection (the page hung on "Connecting to the server").

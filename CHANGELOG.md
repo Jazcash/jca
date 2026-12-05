@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-05
+- Replays: every game from about the last week has a Watch button on the [games page](/jca/games) and on its game page. It plays the game in your browser with the scoreboard beside it as it was at that moment: pause, skip back and forward, seek, change speed, jump to a round, switch players or fly around. You can also download the demo to watch it in Warfork.
 - Player names on the site are now white unless they have colours in them, as in game, instead of red or blue for their team on the game and round pages.
 - The site now lists [games](https://jazcash.com/jca/games) instead of rounds. Each game has its own page with the final score, everyone's totals for the game (including their rating change) and a summary of every round, which links to the round's own page as before. The full [round list](https://jazcash.com/jca/rounds) is still there too.
 - Anon mode (`callvote anon`) now shows names as blank instead of "Anonymous" in the scoreboard, kill feed, chat and crosshair. Server messages and the [live page](https://jazcash.com/jca/live) still say "Anonymous".
