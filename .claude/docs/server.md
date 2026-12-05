@@ -239,7 +239,10 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   (`cmd multiview 1`, which the browser view uses) only the upstream server's game commands
   (`SNAP_RelayMultiPOVCommands` in `qcommon/snap_write.c`), never the relay's own commands for that client,
   so `tvch` (viewer chat, `TV_Downstream_Msg`) and `pr` were dropped. Our relay build now also writes those
-  (`SNAP_WriteClientGameCommands`, target byte 0 = every POV), commit in `~/warfork-web/relay-src`.
+  (`SNAP_WriteClientGameCommands`, target byte 0 = every POV), commits in `~/warfork-web/relay-src`. Only the ones
+  flagged `relayLocal` (set by `TV_Downstream_Msg`): the client's list also holds a copy of every upstream command
+  (`TV_Module_GameCmd`, for non-multiview viewers), and sending all of it printed game chat twice (first attempt,
+  fixed the same day).
   Previous binary: `~/warfork-web/relay/wftv_server.x86_64.bak-20261205`. The running binary can't be
   overwritten in place ("Text file busy"): copy to a .new name and `mv` it over, then restart the unit
   (browser viewers reconnect by themselves; the game only sees "JCA Web Relay" rejoin). That chat is viewer-only (the relay's `TV_Cmd_Say_f`, anonymous, the relay's flood limit is
