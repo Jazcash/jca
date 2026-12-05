@@ -8,6 +8,10 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
+## 2026-12-05
+- Hover over a map name anywhere on the [site](https://jazcash.com/jca) (rounds, players, live) to see a picture of the map.
+- The maps for [live](https://jazcash.com/jca/live) page notifications are now picked from a searchable list of the server's maps, so a typo can't stop them working.
+
 ## 2026-12-04
 - Player names on the [site](https://jazcash.com/jca) are shown in the colours you use in game. Your colours show up after you next play on the server.
 - Watching the game fullscreen on the [live page](https://jazcash.com/jca/live): Tab shows the scoreboard, and Enter (or T/Y) opens a chat with the other people watching on the site (players in the game don't see it).
