@@ -234,7 +234,15 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   posts `{ type: 'fullscreen', on }` and focuses the view; the message now only shows the hint). Enter in fullscreen
   was confirmed working by Jazcash on 2026-12-05; the 2026-12-04 version did nothing outside fullscreen, which is
   what made it look broken. Client files before the 2026-12-05 change: `~/warfork-web/backup-client-20261205-hotkeys`
-  (index.html only; install a new index.html and its .gz by rename, as web/install.sh does, no rebuild needed). That chat is viewer-only (the relay's `TV_Cmd_Say_f`, anonymous, the relay's flood limit is
+  (index.html only; install a new index.html and its .gz by rename, as web/install.sh does, no rebuild needed).
+  Viewer chat never showed up at first (2026-12-05): the stock relay sends a multiview client
+  (`cmd multiview 1`, which the browser view uses) only the upstream server's game commands
+  (`SNAP_RelayMultiPOVCommands` in `qcommon/snap_write.c`), never the relay's own commands for that client,
+  so `tvch` (viewer chat, `TV_Downstream_Msg`) and `pr` were dropped. Our relay build now also writes those
+  (`SNAP_WriteClientGameCommands`, target byte 0 = every POV), commit in `~/warfork-web/relay-src`.
+  Previous binary: `~/warfork-web/relay/wftv_server.x86_64.bak-20261205`. The running binary can't be
+  overwritten in place ("Text file busy"): copy to a .new name and `mv` it over, then restart the unit
+  (browser viewers reconnect by themselves; the game only sees "JCA Web Relay" rejoin). That chat is viewer-only (the relay's `TV_Cmd_Say_f`, anonymous, the relay's flood limit is
   the only moderation; Jazcash chose this knowing it never reaches the game). T/Y are plain `say` too: a viewer has
   no team, and the relay would print an unknown `say_team` literally. `WF_ConsoleOpen` returns 1 for the chat line
   (`key_message`) as well as the console, so every key (Esc included) reaches the engine while typing. Client
