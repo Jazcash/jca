@@ -249,7 +249,13 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   Viewer names (2026-12-05, Jazcash): a visitor signed in on the site gets their latest alias (or Steam name) as
   the view's `name` (the site posts `{ type: 'name', name }`, index.html strips it to printable ASCII without
   `" \ ;` and runs `name "<x>"`); the relay's `TV_Downstream_FixName` still applies (uniqueness, length).
-  Otherwise the engine's random name (`CL_RandomName`, no Steam in the browser) stays. That chat is viewer-only (the relay's `TV_Cmd_Say_f`, anonymous, the relay's flood limit is
+  Otherwise the engine's random name (`CL_RandomName`, no Steam in the browser) stays.
+  Free cam's tab "closing itself" (2026-12-05): free cam bound Left Ctrl to `+movedown`, so flying down while moving
+  forward was Ctrl+W, which Chrome always handles itself (closes the tab; pages can't block it). Measured first, with
+  Claude in Chrome on Jazcash's browser: memory stayed at 256MB and 240fps even flying outside the map, so it wasn't
+  memory or GPU. The bind is gone (C and Space only). Never bind Ctrl (or other browser-shortcut modifiers) in the
+  browser view. When measuring the view from devtools or Claude in Chrome, read `wasmMemory.buffer.byteLength`, never
+  `Module.HEAPU8`: it isn't exported, and the getter calls `abort()`, which kills the engine. That chat is viewer-only (the relay's `TV_Cmd_Say_f`, anonymous, the relay's flood limit is
   the only moderation; Jazcash chose this knowing it never reaches the game). T/Y are plain `say` too: a viewer has
   no team, and the relay would print an unknown `say_team` literally. `WF_ConsoleOpen` returns 1 for the chat line
   (`key_message`) as well as the console, so every key (Esc included) reaches the engine while typing. Client
