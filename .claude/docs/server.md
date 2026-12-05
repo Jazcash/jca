@@ -21,7 +21,7 @@ Rules that matter most here (full list in [../CLAUDE.md](../CLAUDE.md#rules-from
 | Stats event log | `<write dir>/stats/jca-events.jsonl` |
 | Live scoreboard | `<write dir>/stats/jca-live.json` |
 | Installed maps and rotation (for jazcash.com/jca/maps) | `<write dir>/stats/jca-maps.json` |
-| Files jazcash.com writes for the game | `<write dir>/stats/jca-announce.txt`, `<write dir>/stats/jca-countries.txt` |
+| Files jazcash.com writes for the game | `<write dir>/stats/jca-announce.txt`, `<write dir>/stats/jca-countries.txt`, `<write dir>/stats/jca-maptitles.txt`, `<write dir>/stats/jca-rotation.txt`, `<write dir>/stats/jca-tips.txt` (warmup tips, edited on jazcash.com/jca/admin/tips; changes and who made them are logged in `~/jca-data/tips-changes.jsonl`) |
 | Map titles for BSPs without one | `<write dir>/maps/<name>.txt`, from `server/home/basewf/maps/` |
 | systemd unit and drop-ins | `/etc/systemd/system/warfork.service{,.d/memory.conf,.d/no-stock-maps.conf}`, `/etc/systemd/system/system.slice.d/warfork-memory.conf`, from `server/systemd/` |
 | Stock map pak, taken off the server | `~/warfork/removed-paks/data1_21pure.pk3` (see [Maps](#maps)) |

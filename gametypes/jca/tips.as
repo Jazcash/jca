@@ -3,16 +3,20 @@
 // Tips go in order and loop; the next index is kept in the plain cvar g_jca_tip so map
 // loads (which reload the script) carry on where the last game left off.
 //
+// The tips are set by admins on jazcash.com/jca/admin/tips (server/utils/jca/tips.ts there), which
+// writes TIPS_FILE, one tip per line. It's read each time a tip is shown, so edits apply from the next
+// game. While it doesn't exist or has no tips, the built-in TIPS below are used (the site also shows
+// these as the starting list until the first save, by reading this file).
+//
 // Text is cyan; anything in {braces} (links, commands) is yellow. Never use a double
 // quote: the engine strips them from printed messages.
 
 const uint TIP_BEFORE_START_MS = 30000;
 const String TIP_COLOR = S_COLOR_CYAN;
 const String TIP_HIGHLIGHT = S_COLOR_YELLOW;
-const int TIP_STREAM = 0; // only shown while the livestream camera is in the game
+const String TIPS_FILE = "stats/jca-tips.txt";
 
 const array<String> TIPS = {
-    "This game is streamed live at {jazcash.com/jca/live}",
     "Visit {jazcash.com/jca/about} to learn more about JCA and how skill ratings are calculated",
     "The current map pool is only temporary. Unpopular maps will be removed from the rotation over time",
     "Lag can sometimes be caused by bad routing to the server. Try a VPN",
@@ -78,17 +82,36 @@ class WarmupTips {
             return; // don't use up tips on an empty server
         }
 
-        uint count = TIPS.length();
+        array<String> tips = this.load();
+        uint count = tips.length();
+        if (count == 0) {
+            return;
+        }
         int index = g_jca_tip.integer;
         if (index < 0 || uint(index) >= count) {
             index = 0;
         }
-        if (index == TIP_STREAM && @cameraDirector.camera() == null) {
-            index = (index + 1) % count; // no stream right now
-        }
         g_jca_tip.set((index + 1) % count);
 
-        G_PrintMsg(null, this.format(TIPS[index]) + "\n");
+        G_PrintMsg(null, this.format(tips[index]) + "\n");
+    }
+
+    // The admins' tips from TIPS_FILE, else the built-in ones.
+    array<String> load() {
+        array<String> tips;
+        if (G_FileExists(TIPS_FILE)) {
+            array<String@>@ lines = StringUtils::Split(G_LoadFile(TIPS_FILE), "\n");
+            for (uint i = 0; i < lines.length(); i++) {
+                String tip = lines[i].trim().replace("\"", "");
+                if (!tip.empty()) {
+                    tips.insertLast(tip);
+                }
+            }
+        }
+        if (tips.length() == 0) {
+            tips = TIPS;
+        }
+        return tips;
     }
 
     String format(const String &in tip) {
