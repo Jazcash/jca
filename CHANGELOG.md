@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-06
+- Player names on the website keep their colours when you hover them; only the underline turns green. Before, just the uncoloured parts of a name went green.
 - Live page and replays: clicking an eye on the scoreboard now stays on that player, going straight back to them every time they respawn, until you click another eye. Copied replay links remember who you're following.
 - The player the view is showing is now marked on the scoreboard with a white eye and a white bar on the left of their row (they were red and yellow).
 - Replays can be shared at a moment, like YouTube and Twitch: Copy link at m:ss on a replay page (or the link icon in its controls) copies a link that starts the replay there. Links take `?t=1m23s` or plain seconds (`?t=83`).
