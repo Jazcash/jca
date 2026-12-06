@@ -47,6 +47,13 @@ find_servers() {
         # only report the top of a tree: skip if the parent is also a dev server of this kind
         ppid=$(awk '/^PPid:/{print $2}' "$d/status" 2>/dev/null)
         pargs=$(tr '\0' ' ' <"/proc/$ppid/cmdline" 2>/dev/null)
+        # ...and the parent must itself be a server program, not a shell or npm whose command line only mentions
+        # nuxi: `npx nuxi dev` runs npm -> `sh -c nuxi dev` -> node nuxi dev -> node nuxi _dev, and matching on
+        # the sh hid the whole tree, so neither listing nor the reaper saw it (2026-12-06)
+        case "${pargs%% *}" in
+            node|*/node|nuxi|*/nuxi|nuxt|*/nuxt|vite|*/vite|*wf_server.x86_64|*wftv_server.x86_64) ;;
+            *) pargs="" ;;
+        esac
         case "$kind:$pargs" in
             website:*nuxi*|website:*nuxt*|website:*npm*dev*|website:*vite*|game:*wf_server*|game:*wftv_server*) continue ;;
         esac
