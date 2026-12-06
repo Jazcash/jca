@@ -9,7 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-06
-- Replays: clicking an eye on the scoreboard now stays on that player for the whole replay, going straight back to them every time they respawn, until you click another eye. Copied links remember who you're following.
+- Live page and replays: clicking an eye on the scoreboard now stays on that player, going straight back to them every time they respawn, until you click another eye. Copied replay links remember who you're following.
 - Replays can be shared at a moment, like YouTube and Twitch: Copy link at m:ss on a replay page (or the link icon in its controls) copies a link that starts the replay there. Links take `?t=1m23s` or plain seconds (`?t=83`).
 - The website is always dark now. Some visitors still saw it in light mode when their computer was set to light.
 
