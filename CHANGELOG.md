@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-06
+- The map vote has pictures for War-Sand (cwL3), cwM5, LLtdm3 (cwM6) and cwS1 too, from the next server restart.
 - Player names on the website keep their colours when you hover them; only the underline turns green. Before, just the uncoloured parts of a name went green.
 - Live page and replays: clicking an eye on the scoreboard now stays on that player, going straight back to them every time they respawn, until you click another eye. Copied replay links remember who you're following.
 - The player the view is showing is now marked on the scoreboard with a white eye and a white bar on the left of their row (they were red and yellow).

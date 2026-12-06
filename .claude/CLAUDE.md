@@ -144,7 +144,7 @@ camera/           Livestream files (retired 2026-12-03), used in place from this
 assets/           Paks the server needs, deployed to ~/warfork/server/basewf by scripts/deploy.sh.
                   jca_flags_v2.pk3: flag images (scripts/build-flags.sh builds it)
                   jca_mapvote_v7.pk3: map vote page (v6 kept: it's live until v7 is) (scripts/build-mapvote-pak.sh builds it)
-                  jca_levelshots_v1.pk3: our levelshots for the rotation maps, shown on the vote page (scripts/build-levelshots-pak.sh builds it)
+                  jca_levelshots_v2.pk3: our levelshots for the rotation maps (v1 is the previous version), shown on the vote page (scripts/build-levelshots-pak.sh builds it)
                   jca_lsshaders_v1.pk3: shader overrides so map paks' own levelshot shaders (50u1ca1) don't hide ours (scripts/build-levelshot-shaders-pak.sh)
                   map_wfca1.pk3: the stock map wfca1 on its own (scripts/build-wfca1-pak.sh), because the stock
                   map pak data1_21pure.pk3 is off the server: only rotation maps (+ their texture paks) are installed (docs/server.md#maps)

@@ -15,9 +15,14 @@
 # LEVELSHOTS_PROBE in gametypes/jca/map-vote.as. A new pak needs a server restart to load (not
 # `maplist rebuild`), then the gametype deploy. Deploy with scripts/deploy.sh.
 # v1 (2026-11-29): 69 rotation maps (not furiousheights, removed from the server that day).
+# v2 (2026-12-06): v1 plus 17 new: cwL3, cwM5, cwM6, cwS1 and 13 maps installed that day but not in the
+#   rotation yet (aow-fragland_b7-1 bubdm1 burning1 firstrebirth jaxdm8 lastarena oxodm3 q3ngiarena2
+#   reactor revolve sf3dm1 storm3tourney8 ts_ca1). 86 images, 6.5MB. Built on Jazcash's PC by the
+#   warfork-add-maps Claude skill (~/.claude/skills/warfork-add-maps there), which merges the previous
+#   pak with the new images into this same layout, so this script isn't needed for that.
 set -euo pipefail
 
-VERSION=1
+VERSION=2
 PAK_NAME=jca_levelshots_v$VERSION.pk3
 src="${1:?usage: $0 <dir of <map>.jpg files>}"
 repo="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"

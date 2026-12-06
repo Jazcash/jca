@@ -49,7 +49,10 @@ Cvar g_jca_mapvote_page("g_jca_mapvote_page", "1", 0); // 0 uses the stock menu 
 const uint MAPVOTE_CHOICES = 3;
 const uint MAPVOTE_RESULT_MS = 2000; // the result is shown this long before the map loads
 const String MAPVOTE_PAGE = "jca_mapvote_v7"; // the page in the pak, VERSION in scripts/build-mapvote-pak.sh
-const String LEVELSHOTS_PROBE = "levelshots/jca_levelshots_v1.txt"; // only in the levelshots pak, VERSION in scripts/build-levelshots-pak.sh
+const String LEVELSHOTS_PROBE = "levelshots/jca_levelshots_v2.txt"; // only in the levelshots pak, VERSION in scripts/build-levelshots-pak.sh
+// the previous version, pure-listed instead while the server hasn't loaded the new pak yet (paks load at a
+// restart), so a deploy before that restart doesn't leave the vote without pictures
+const String LEVELSHOTS_PROBE_PREV = "levelshots/jca_levelshots_v1.txt";
 // only in the levelshot shaders pak (ui/shaders/zz_jca_levelshots.shader: overrides map paks that define their
 // own "levelshots/<map>" shader, which hides our picture, e.g. 50u1ca1), VERSION in scripts/build-levelshot-shaders-pak.sh
 const String LEVELSHOT_SHADERS_PROBE = "levelshots/jca_lsshaders_v1.txt";
@@ -83,6 +86,8 @@ class MapVote {
         }
         if (G_FileExists(LEVELSHOTS_PROBE)) {
             G_PureFile(LEVELSHOTS_PROBE);
+        } else if (G_FileExists(LEVELSHOTS_PROBE_PREV)) {
+            G_PureFile(LEVELSHOTS_PROBE_PREV);
         }
         if (G_FileExists(LEVELSHOT_SHADERS_PROBE)) {
             G_PureFile(LEVELSHOT_SHADERS_PROBE);
