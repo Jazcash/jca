@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-06
+- Map vote pictures no longer turn into the Warfork logo or a blank box (it happened to maps you'd seen in the callvote map list or the server browser), from the next server restart.
 - The map vote has pictures for War-Sand (cwL3), cwM5, LLtdm3 (cwM6) and cwS1 too, from the next server restart.
 - Player names on the website keep their colours when you hover them; only the underline turns green. Before, just the uncoloured parts of a name went green.
 - Live page and replays: clicking an eye on the scoreboard now stays on that player, going straight back to them every time they respawn, until you click another eye. Copied replay links remember who you're following.
