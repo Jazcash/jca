@@ -39,7 +39,7 @@ One small VPS (OVH, 4 vCPU, 3.8GB RAM, 80GB disk) runs everything:
              stats/jca-tips.txt        warmup tips, one per line         <---  jazcash.com/jca/admin/tips writes
 
  jazcash.com (Nuxt 3 under pm2, repo ~/jazcash.com, SQLite at ~/jca-data/jca.db)
-   /jca/* pages: leaderboard, live, games (+ replays), rounds, players, maps, Hall of Fame, changes (reads this repo's CHANGELOG.md), about,
+   /jca/* pages: leaderboard, live, games (+ replays), rounds, players, maps (+ map pak downloads), Hall of Fame, changes (reads this repo's CHANGELOG.md), about,
             donate (Ko-fi webhook -> ~/jca-data/donations.jsonl)
 ```
 
