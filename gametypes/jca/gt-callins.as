@@ -301,6 +301,7 @@ void GT_ThinkRules() {
     warmupTips.think();
     emptyMapReset.think();
     replayMarks.think();
+    consoleSay.think();
 
     // print count of players alive and show class icon in the HUD
 

@@ -35,5 +35,6 @@ jca/camera.as;
 jca/tips.as;
 jca/empty-map.as;
 jca/marks.as;
+jca/console-say.as;
 
 legacy/quake1.as;

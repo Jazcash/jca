@@ -81,4 +81,9 @@ if __name__ == "__main__":
         sys.exit(2)
     if sys.argv[1:] == ["who"]:
         sys.exit(who())
-    print(rcon(" ".join(sys.argv[1:])), end="")
+    command = " ".join(sys.argv[1:])
+    # rcon quotes every word, so the engine's `say` shows 'each' 'word' 'quoted'; the gametype's
+    # g_jca_say prints it properly instead (gametypes/jca/console-say.as)
+    if command.lower().startswith("say ") and command[4:].strip():
+        command = 'set g_jca_say "' + command[4:].strip().replace('"', "'") + '"'
+    print(rcon(command), end="")
