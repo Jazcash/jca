@@ -9,8 +9,8 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-06
-- 15 new maps are in the rotation: Giants Among Us (bubdm1), Burning Reminders (burning1), First Rebirth (firstrebirth), Iron and Stone (jaxdm8), The Last Arena (lastarena), Q3NGIarena2 (q3ngiarena2), Reactor (reactor), Nocturnal Convention (sf3dm1), Devilish (storm3tourney8), Fly on Rocket (ts_ca1), aow-fragland_b7-1, War-Sand (cwL3), LLtdm3 (cwM6), cwM5 and cwS1. See the [Maps page](/jca/maps).
-- Some of the least popular maps in the map vote are out of the rotation: dust2 (oxodm1), The Long Way Home (jof3dm1), Jerms_beta1, Cellular Rage (pjw3dm2), MaXimus (lsjg_coop), Dark City (darkcity_coder), At Peace (gs3dm5), Memento Mori (q3shw14), Ferocity (ferocity) and Slide Arena Remix (slide_arena_remix). They're still on the server, so `callvote map` works for them. The rotation is now 71 maps.
+- 15 new maps are in the rotation. See the [Maps page](/jca/maps) for the full list.
+- Some maps are out of the rotation: the least popular ones in the map vote, and a few where players kept getting telefragged at spawn. Those may come back if a fix for them turns up. They're all still on the server, so `callvote map` still works for them. The rotation is now 71 maps.
 - Player names on the website keep their colours when you hover them; only the underline turns green. Before, just the uncoloured parts of a name went green.
 - Live page and replays: clicking an eye on the scoreboard now stays on that player, going straight back to them every time they respawn, until you click another eye. Copied replay links remember who you're following.
 - The player the view is showing is now marked on the scoreboard with a white eye and a white bar on the left of their row (they were red and yellow).
