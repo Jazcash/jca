@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-06
+- Live page and replays: if your browser isn't using your graphics card (hardware acceleration off, or turned on without restarting the browser), a warning above the game view now says so and how to fix it. Without it the view runs at about 1 frame a second.
 - Map downloads: the [Maps page](/jca/maps) has every map on the server in one zip (about 1.3GB), so you can install them all before joining instead of waiting at each new map. Each map can also be downloaded on its own, along with any texture packs it uses: the game only downloads the map itself, so some converted Quake 3 maps showed missing textures.
 - 15 new maps are in the rotation. See the [Maps page](/jca/maps) for the full list.
 - Some maps are out of the rotation: the least popular ones in the map vote, and a few where players kept getting telefragged at spawn. Those may come back if a fix for them turns up. They're all still on the server, so `callvote map` still works for them. The rotation is now 71 maps.
