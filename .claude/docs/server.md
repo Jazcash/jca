@@ -223,6 +223,12 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   `#ifdef __EMSCRIPTEN__` in `source/cgame/cg_view.cpp`, commit 92375d6e in `~/warfork-web/src`): it showed up now
   and then and was rarely wanted. Free cam is the page's button. Deployed the same day; the cgame is a side module
   inside `warfork-data.data`, so that's the file that changes. Previous client files: `~/warfork-web/backup-client-20261206-chasecam`.
+  Jazcash still saw about a second of third person on first load: that was the view before the page's follow took
+  effect. The site's first `follow` reaches the client before the cgame is loaded (so `chaseplayer` is dropped)
+  and JcaWebClient.vue only resends it every 2s; until then the client shows the relay's own spectator view or the
+  cgame's fallback player. index.html (commit after 92375d6e) now keeps the last follow (`followNum`), re-runs
+  `chaseplayer` whenever the cgame reports a different POV (`viewShown`, from `wfPov`), and live keeps the loading
+  overlay up until the followed player is on screen (`revealView`, `VIEW_WAIT_MS` 3s at most).
 - The page steers the embedded client with postMessage: it follows live.json `follow` (the camera director's
   pick, camera.as) first person through the client's `chaseplayer <playerNum>` command (a TV viewer has every
   player's view and picks locally), sets the volume (10% default, cookie `jcaClientAudio`) and gets told
