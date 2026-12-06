@@ -221,7 +221,8 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   Since 2026-12-06 (Jazcash) the browser build never uses the cgame's third-person chase camera
   (`chaseCam.mode` forced to `CAM_INEYES` in `CG_SetupViewDef`, `CG_SwitchChaseCamMode` a no-op, both
   `#ifdef __EMSCRIPTEN__` in `source/cgame/cg_view.cpp`, commit 92375d6e in `~/warfork-web/src`): it showed up now
-  and then and was rarely wanted. Free cam is the page's button.
+  and then and was rarely wanted. Free cam is the page's button. Deployed the same day; the cgame is a side module
+  inside `warfork-data.data`, so that's the file that changes. Previous client files: `~/warfork-web/backup-client-20261206-chasecam`.
 - The page steers the embedded client with postMessage: it follows live.json `follow` (the camera director's
   pick, camera.as) first person through the client's `chaseplayer <playerNum>` command (a TV viewer has every
   player's view and picks locally), sets the volume (10% default, cookie `jcaClientAudio`) and gets told
