@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-06
+- Replays can be shared at a moment, like YouTube and Twitch: Copy link at m:ss on a replay page (or the link icon in its controls) copies a link that starts the replay there. Links take `?t=1m23s` or plain seconds (`?t=83`).
 - The website is always dark now. Some visitors still saw it in light mode when their computer was set to light.
 
 ## 2026-12-05
