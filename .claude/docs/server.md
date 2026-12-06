@@ -218,6 +218,10 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   (the page stops steering it until they click outside); scoreboard eyes (red: on screen) switch to a living player
   until they die, by live.json players[].num; a "Free cam" button flies the cgame's demo free fly camera around
   (`freecam`; WASD, Space/C, Shift; a click captures the mouse to look around).
+  Since 2026-12-06 (Jazcash) the browser build never uses the cgame's third-person chase camera
+  (`chaseCam.mode` forced to `CAM_INEYES` in `CG_SetupViewDef`, `CG_SwitchChaseCamMode` a no-op, both
+  `#ifdef __EMSCRIPTEN__` in `source/cgame/cg_view.cpp`, commit 92375d6e in `~/warfork-web/src`): it showed up now
+  and then and was rarely wanted. Free cam is the page's button.
 - The page steers the embedded client with postMessage: it follows live.json `follow` (the camera director's
   pick, camera.as) first person through the client's `chaseplayer <playerNum>` command (a TV viewer has every
   player's view and picks locally), sets the volume (10% default, cookie `jcaClientAudio`) and gets told
