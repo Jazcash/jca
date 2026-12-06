@@ -6,10 +6,14 @@ JCA end-of-game map vote page. It lives in the vote pak as ui/porkui/jca_mapvote
     meop jca_mapvote_v<N> <map1> <map2> <map3> <cs> <pics>
 
 cgame turns that into "menu_open jca_mapvote_v<N> param1 <map1> ... param4 <cs> param5 <pics>", so the
-page reads its maps from the URL parameters. Pictures are plain <img src="/levelshots/<map>.jpg">
-(our own levelshots pak, jca_levelshots_v<N>.pk3, has one for every rotation map). <pics> is one
-character per map, "1" when the server has a levelshot for it, else "0": those get the game's
-"unknown map" picture (gfx/ui/unknownmap) instead. Not the stock <levelshot> element (v6 and before):
+page reads its maps from the URL parameters. <pics> is one character per map: "1" is our own picture,
+<img src="/gfx/jca_levelshots/<map>.jpg"> (jca_levelshots_v<N>.pk3), "2" only the map's own levelshot,
+<img src="/levelshots/<map>.jpg">, "0" none: the game's "unknown map" picture (gfx/ui/unknownmap).
+Ours aren't in levelshots/ since v8: the stock <levelshot> element (callvote map menu, server browser)
+fails to load them (below) and caches its fallback, the unknown-map picture, as the shader
+"levelshots/<map>", which is what <img src="/levelshots/<map>.jpg"> asks for too (the renderer strips
+the slash and extension from shader names), so maps the player had seen in those menus showed the
+Warfork logo (or nothing) until they restarted the game. Not the stock <levelshot> element (v6 and before):
 in the current client (2.15, Nov 2024 build) it never loads anything. It hands the renderer
 "/levelshots/<map>.jpg", and R_FindImage there strips the extension at an index counted from the name
 including its leading slash, so it looks for "levelshots/<map>." and always falls back. <img> goes
@@ -150,10 +154,13 @@ menu's box, so this page is just our panel on a transparent full-screen body.
 					break;
 				}
 				rml += '<div class="mv-map" id="mv-map' + ( i + 1 ) + '" choice="' + ( i + 1 ) + '" onclick="$onMapVoteClick">';
-				if( pics.substr( i, 1 ) == '0' ) {
-					rml += '<img class="mv-pic" src="/gfx/ui/unknownmap" />';
-				} else {
+				String pic = pics.substr( i, 1 );
+				if( pic == '1' ) {
+					rml += '<img class="mv-pic" src="/gfx/jca_levelshots/' + map + '.jpg" />';
+				} else if( pic == '2' ) {
 					rml += '<img class="mv-pic" src="/levelshots/' + map + '.jpg" />';
+				} else {
+					rml += '<img class="mv-pic" src="/gfx/ui/unknownmap" />';
 				}
 				rml += '<div class="mv-name" id="mv-name' + ( i + 1 ) + '">' + map + '</div>';
 				rml += '<div class="mv-file" id="mv-file' + ( i + 1 ) + '"></div>';

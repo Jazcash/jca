@@ -6,12 +6,11 @@
 // with the "meop" game command (cgame CG_SC_MenuOpen -> menu_open). It's the three maps with their
 // levelshots and live vote bars on a plain panel, without the stock menu's box. Clicking one sends
 // "mapvote <n>", which reaches GT_Command; `mapvote` alone reopens the page. The pictures are plain
-// <img src="/levelshots/<map>.jpg"> (the stock <levelshot> element never loads anything in the current
-// client, see ui/jca_mapvote.rml), and showMenu tells the page which maps have one (hasPicture), so the
-// rest get the game's "unknown map" picture. Our own levelshots for every rotation map are in assets/jca_levelshots_v<N>.pk3
-// (scripts/build-levelshots-pak.sh, ~5MB): it's on the pure list, and the client's filesystem searches
-// pure paks before the rest, so ours win over the maps' own levelshots (those paks aren't on the list,
-// except the current map's, which is never offered). The page is assets/jca_mapvote_v<N>.pk3
+// <img src="/gfx/jca_levelshots/<map>.jpg"> (the stock <levelshot> element never loads anything in the
+// current client, see ui/jca_mapvote.rml, and LEVELSHOTS_DIR for why not levelshots/), and showMenu
+// tells the page which maps have one (pictureCode); a map with only its own levelshot gets
+// <img src="/levelshots/<map>.jpg">, the rest the game's "unknown map" picture. Our pictures are in
+// assets/jca_levelshots_v<N>.pk3 (scripts/build-levelshots-pak.sh, ~6MB), on the pure list. The page is assets/jca_mapvote_v<N>.pk3
 // (scripts/build-mapvote-pak.sh, a few KB). Both are put on the pure list at map load like the flags pak
 // (flags.as has the rules: no "pure" in the name, a new version whenever the contents change, since a
 // client with an older copy under the same name fails the pure check; clients also cache pages by
@@ -48,10 +47,18 @@ Cvar g_jca_mapvote_page("g_jca_mapvote_page", "1", 0); // 0 uses the stock menu 
 
 const uint MAPVOTE_CHOICES = 3;
 const uint MAPVOTE_RESULT_MS = 2000; // the result is shown this long before the map loads
-const String MAPVOTE_PAGE = "jca_mapvote_v7"; // the page in the pak, VERSION in scripts/build-mapvote-pak.sh
-const String LEVELSHOTS_PROBE = "levelshots/jca_levelshots_v2.txt"; // only in the levelshots pak, VERSION in scripts/build-levelshots-pak.sh
-// the previous version, pure-listed instead while the server hasn't loaded the new pak yet (paks load at a
-// restart), so a deploy before that restart doesn't leave the vote without pictures
+const String MAPVOTE_PAGE = "jca_mapvote_v8"; // the page in the pak, VERSION in scripts/build-mapvote-pak.sh
+// the previous page, used instead while the server hasn't loaded the new pak yet (paks load at a restart).
+// It takes the old <pics> ("1"/"0", pictures at levelshots/<map>.jpg), see showMenu
+const String MAPVOTE_PAGE_PREV = "jca_mapvote_v7";
+// Our pictures live here since levelshots v3 and page v8, not in levelshots/: the stock <levelshot> element
+// (callvote map menu, server browser) never loads a picture in the current client and caches the fallback
+// (gfx/ui/unknownmap, the Warfork logo) as shader "levelshots/<map>", the same name <img src="/levelshots/<map>.jpg">
+// asks for, so the vote showed the logo or nothing for maps the player had seen in those menus
+const String LEVELSHOTS_DIR = "gfx/jca_levelshots/"; // DIR in scripts/build-levelshots-pak.sh, and the page
+const String LEVELSHOTS_PROBE = LEVELSHOTS_DIR + "jca_levelshots_v3.txt"; // only in the levelshots pak, VERSION in scripts/build-levelshots-pak.sh
+// the previous version (old layout, for MAPVOTE_PAGE_PREV), pure-listed instead while the server hasn't
+// loaded the new pak yet, so a deploy before that restart doesn't leave the vote without pictures
 const String LEVELSHOTS_PROBE_PREV = "levelshots/jca_levelshots_v1.txt";
 // only in the levelshot shaders pak (ui/shaders/zz_jca_levelshots.shader: overrides map paks that define their
 // own "levelshots/<map>" shader, which hides our picture, e.g. 50u1ca1), VERSION in scripts/build-levelshot-shaders-pak.sh
@@ -80,7 +87,7 @@ class MapVote {
 
     // call from GT_InitGametype: G_PureFile only works while the map is loading
     void precache() {
-        String probe = "ui/porkui/" + MAPVOTE_PAGE + ".rml"; // any file in the pak
+        String probe = "ui/porkui/" + this.page() + ".rml"; // any file in the pak
         if (G_FileExists(probe)) {
             G_PureFile(probe);
         }
@@ -215,22 +222,41 @@ class MapVote {
         return res.trim();
     }
 
+    // the page to open: the new one once its pak is loaded (needs a restart), else the previous one
+    String page() {
+        return G_FileExists("ui/porkui/" + MAPVOTE_PAGE + ".rml") ? MAPVOTE_PAGE : MAPVOTE_PAGE_PREV;
+    }
+
     // a levelshot in any pak the server has (ours, or the map's own; the renderer tries tga/jpg/png)
-    bool hasPicture(const String& in map) {
+    bool hasLevelshot(const String& in map) {
         String base = "levelshots/" + map;
         return G_FileExists(base + ".jpg") || G_FileExists(base + ".png") || G_FileExists(base + ".tga");
+    }
+
+    // the page's <pics> character for a map: "1" our picture (LEVELSHOTS_DIR), "2" only a levelshot (the
+    // map pak's own, at levelshots/<map>; can still show the logo, see LEVELSHOTS_DIR), "0" none.
+    // The previous page only knows "1" = levelshots/<map>
+    String pictureCode(const String& in map, bool newPage) {
+        if (!newPage) {
+            return this.hasLevelshot(map) ? "1" : "0";
+        }
+        if (G_FileExists(LEVELSHOTS_DIR + map + ".jpg")) {
+            return "1";
+        }
+        return this.hasLevelshot(map) ? "2" : "0";
     }
 
     void showMenu(Client@ client) {
         String cmd;
         if (g_jca_mapvote_page.integer != 0) {
-            cmd = "meop " + MAPVOTE_PAGE;
+            String page = this.page();
+            cmd = "meop " + page;
             for (uint i = 0; i < this.choices.length(); i++) {
                 cmd += " \"" + this.choices[i] + "\"";
             }
             cmd += " " + MAPVOTE_CS + " ";
             for (uint i = 0; i < this.choices.length(); i++) {
-                cmd += this.hasPicture(this.choices[i]) ? "1" : "0";
+                cmd += this.pictureCode(this.choices[i], page == MAPVOTE_PAGE);
             }
         } else {
             cmd = "mecu \"Vote for the next map\"";

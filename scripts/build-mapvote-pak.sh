@@ -13,10 +13,11 @@
 # jca_mapvote_v1.pk3, jca_mapvote_v2.pk3 (those had our own map pictures in them). v3 was live from
 # 2026-11-26; v4 (2026-11-27) adds the new-maps notice under the title; v5 (2026-11-28) lets players
 # chat (Enter/T/Y) with the page open; v6 (2026-11-29) shows each map's title (from jazcash.com) above its file name; v7 (2026-11-29) draws
-# the pictures with <img> because the stock <levelshot> element never loads in the current client.
+# the pictures with <img> because the stock <levelshot> element never loads in the current client; v8 (2026-12-06)
+# takes our pictures from gfx/jca_levelshots/ (levelshots v3) because that element poisons levelshots/<map>.
 set -euo pipefail
 
-VERSION=7
+VERSION=8
 PAK_NAME=jca_mapvote_v$VERSION.pk3
 repo="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 
