@@ -45,14 +45,16 @@ class CameraDirector {
         return client.tv && ip.substr(0, 4) == "127." && client.name.removeColorTokens() == g_jca_camera_name.string;
     }
 
-    // The camera, or any other WarforkTV relay on this machine (the relay the browser viewer at
-    // jazcash.com/jca/live watches through, ~/warfork-web): clients that only broadcast the game,
-    // left out of everything that counts humans. Like isCamera, it trusts the engine-written ip userinfo.
+    // The camera, or any WarforkTV relay (the one the browser viewer at jazcash.com/jca/live watches through,
+    // ~/warfork-web): clients that only broadcast the game, left out of everything that counts humans. Any TV client,
+    // wherever it connects from: since 2026-12 the relays run on the hub (jazcash.com's box) and watch every JCA
+    // server, so a remote server's relay doesn't come from 127.x (it was relays from 127.x only until then). A TV
+    // client is a spectator that can't move or vote, so a player who sets the TV bit themselves gains nothing.
     bool isBroadcaster(Client@ client) {
         if (@client == null || client.isBot()) {
             return false;
         }
-        return this.isCamera(client) || (client.tv && client.getUserInfoKey("ip").substr(0, 4) == "127.");
+        return this.isCamera(client) || client.tv;
     }
 
     // The camera's slot, or -1. Only one camera is expected; the first one wins.
