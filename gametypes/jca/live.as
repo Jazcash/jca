@@ -92,6 +92,7 @@ class LiveScoreboard {
     String snapshot() {
         Cvar hostname("sv_hostname", "", 0);
         Cvar mapname("mapname", "", 0);
+        Cvar serverId("g_jca_server_id", "", 0);
         Cvar maxPerTeam("g_teams_maxplayers", "0", 0);
 
         uint roundTime = 0;
@@ -131,6 +132,7 @@ class LiveScoreboard {
         return "{\"v\":" + LIVE_VERSION
             + ",\"t\":" + statsNow()
             + ",\"server\":" + jsonString(hostname.string)
+            + ",\"srv\":" + jsonString(serverId.string)
             + ",\"map\":" + jsonString(mapname.string)
             + ",\"matchState\":\"" + this.matchStateName() + "\""
             + ",\"roundState\":\"" + this.roundStateName() + "\""

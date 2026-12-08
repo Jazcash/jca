@@ -26,10 +26,17 @@
 //   leave:       id (on disconnect)
 //   cvars:       id, cvars {name: value} (client settings, once per connection; see client-settings.as.
 //                Cvars the client reported as empty or missing are left out)
+//   srv (every line, since 2026-12, only when g_jca_server_id is set): which JCA server wrote it. jazcash.com
+//                goes by the agent that sent the log, not by this; it's so a log file says where it's from.
+//                Optional, so STATS_VERSION stays 1
 
 const String STATS_FILE = "stats/jca-events.jsonl";
 const int STATS_VERSION = 1;
 const int STATS_WEAPONS = 9; // gb mg rg gl rl pg lg eb ig, in ammo tag order
+
+// This server's id in jazcash.com's server list (~/jca-data/servers.json there): "london", "nbg", ...
+// Set in each box's server-secrets.cfg. README "Multiple servers".
+Cvar g_jca_server_id("g_jca_server_id", "", 0);
 
 // Test only: log bots too (as "bot-<name>") so stats can be checked without humans.
 Cvar g_jca_stats_bots("g_jca_stats_bots", "0", 0);
@@ -260,8 +267,10 @@ class StatsLogger {
     }
 
     String header(const String &in type) {
+        String srv = g_jca_server_id.string;
         return "{\"v\":" + STATS_VERSION + ",\"type\":\"" + type + "\",\"match\":" + jsonString(this.matchId)
-            + ",\"t\":" + statsNow() + ",\"map\":" + jsonString(this.mapName);
+            + ",\"t\":" + statsNow() + ",\"map\":" + jsonString(this.mapName)
+            + (srv.empty() ? "" : ",\"srv\":" + jsonString(srv));
     }
 
     String steamIdOf(Client@ client) {

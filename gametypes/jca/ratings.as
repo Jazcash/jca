@@ -8,6 +8,13 @@
 
 const String RATINGS_FILE = "ratings/jca.txt";
 
+// Ratings from every JCA server (README "Multiple servers"): jazcash.com writes each player's latest rating from
+// any server here, in RATINGS_FILE's format, and this server's agent copies it down. mergeHub() takes a player's
+// line when its <rounds> is higher than ours: a rated round adds one to it on whichever server it's played on, and
+// nobody plays on two servers at once, so the higher count is the newer rating. Checked at map load and at the
+// start of every round.
+const String HUB_RATINGS_FILE = "ratings/jca-hub.txt";
+
 const double RATING_MU = 25.0;
 const double RATING_SIGMA = RATING_MU / 3.0;
 const double RATING_BETA = RATING_MU / 6.0;    // skill gap that gives a ~76% win chance
@@ -96,6 +103,7 @@ class RatingSystem {
     Dictionary index; // steamId -> position in players
     array<RoundParticipant@> participants;
     double baseline; // average mu, recalculated on load so values stay stable during a map
+    String hubSeen;  // HUB_RATINGS_FILE as last merged, so an unchanged file is skipped
 
     // Outcome of the last roundFinished(), for the stats log.
     double lastWinChance; // alpha's predicted win chance, -1 if not computed
@@ -426,9 +434,69 @@ class RatingSystem {
             this.players.insertLast(rating);
         }
 
-        this.updateBaseline();
-
         G_Print("Loaded " + this.players.length() + " player ratings from " + RATINGS_FILE + "\n");
+
+        this.hubSeen = "";
+        this.mergeHub();
+        this.updateBaseline();
+    }
+
+    // Takes newer ratings from the other servers (HUB_RATINGS_FILE). Doesn't move the baseline: that's only
+    // recalculated at map load, so displayed ratings stay steady during a map.
+    void mergeHub() {
+        if (!G_FileExists(HUB_RATINGS_FILE)) {
+            return;
+        }
+        String content = G_LoadFile(HUB_RATINGS_FILE);
+        if (content == this.hubSeen) {
+            return;
+        }
+        this.hubSeen = content;
+
+        array<String@>@ lines = StringUtils::Split(content, "\n");
+        uint taken = 0;
+        for (uint i = 0; i < lines.length(); i++) {
+            String line = lines[i].trim();
+            String steamId = line.getToken(0);
+            if (steamId.empty()) {
+                continue;
+            }
+            double mu = line.getToken(1).toFloat();
+            double sigma = line.getToken(2).toFloat();
+            int rounds = line.getToken(3).toInt();
+            if (sigma <= 0) {
+                continue; // corrupt line
+            }
+
+            PlayerRating@ rating = this.find(steamId);
+            if (@rating == null) {
+                @rating = PlayerRating();
+                rating.steamId = steamId;
+                rating.name = "";
+                for (uint t = 4;; t++) {
+                    String token = line.getToken(t);
+                    if (token.empty()) {
+                        break;
+                    }
+                    rating.name += (t > 4 ? " " : "") + token;
+                }
+                rating.rounds = -1; // always older than the hub's
+                this.index.set(steamId, int64(this.players.length()));
+                this.players.insertLast(rating);
+            }
+            if (rounds <= rating.rounds) {
+                continue;
+            }
+            rating.mu = mu;
+            rating.sigma = sigma;
+            rating.rounds = rounds;
+            taken++;
+        }
+
+        if (taken > 0) {
+            this.save();
+            G_Print("Took " + taken + " newer player ratings from " + HUB_RATINGS_FILE + "\n");
+        }
     }
 
     void save() {
@@ -445,6 +513,7 @@ class RatingSystem {
 
     // Called when a round goes live: remember who is playing for which team.
     void roundStarted() {
+        this.mergeHub(); // before the round's ratings are read, so a player who just came from another server has theirs
         this.participants.resize(0);
 
         if (vamp.enabled()) {
