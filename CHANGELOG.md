@@ -10,6 +10,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 
 ## 2026-12-08
 - A second JCA server, in Nuremberg (Germany), for players further east. It shares skill ratings, stats, the leaderboard and the Hall of Fame with the London server, so your rating follows you whichever one you play on. Hall of Fame medals are announced on the server where they were won.
+- The servers are called JCA - EU (London) and JCA - EU (Nuremberg) in the server browser (London was JCA London).
 - The [Live page](/jca/live) has a tab for each server (it opens on the busier one), each with its own in-browser view, scoreboard and Join link. "Notify me" counts players on any server.
 - The [Games page](/jca/games) shows which server each game was played on, and can show one server's games only.
 
