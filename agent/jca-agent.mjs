@@ -18,8 +18,6 @@
 //   JCA_TOKEN      this server's token (its sha256 is the server's tokenSha256 in the hub's ~/jca-data/servers.json)
 //   JCA_WRITE_DIR  the game's write dir, default ~/.local/share/warfork-2.1/basewf
 //   JCA_AGENT_STATE where it keeps its own state, default ~/.local/state/jca-agent.json
-//   JCA_START_OFFSETS  "events=<bytes>,console=<bytes>": only for the first run when the hub already has a copy of
-//                  this server's logs (London's move onto its agent): where the local files line up with the hub's.
 //
 // A log that is replaced (wfconsole.log if someone deletes it: a new inode) carries on at the hub after what's
 // already there: the agent keeps a `base` per log (hub size = base + local offset) in its state file. Nothing is ever
@@ -127,23 +125,14 @@ function complain(kind, err) {
 
 let hubSizes = null; // { events, console }: where the hub's copies end
 
-function startOffsets() {
-    const out = {};
-    for (const part of (process.env.JCA_START_OFFSETS || "").split(",")) {
-        const [k, v] = part.split("=");
-        if (k in LOGS && /^\d+$/.test(v ?? "")) out[k] = Number(v);
-    }
-    return out;
-}
-
 /** Where in the local file the hub's copy ends, after working out the base for a new or replaced file. */
 function localOffset(name, stat) {
     const hubSize = hubSizes[name];
     let log = state.logs[name];
     if (!log) {
-        // first run: the hub's copy is this file from the start, unless told where they line up
-        const start = startOffsets()[name];
-        log = state.logs[name] = { base: start === undefined ? 0 : hubSize - start, ino: stat.ino };
+        // first run: the hub's copy is this file from its start (a server moving onto its agent with logs the hub
+        // already has gets its state file written for it: jazcash-server scripts/adopt-agent.sh)
+        log = state.logs[name] = { base: 0, ino: stat.ino };
         saveState();
     }
     let offset = hubSize - log.base;
