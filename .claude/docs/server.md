@@ -99,10 +99,34 @@ Map titles must fit in 64 bytes together with the map name: the gametype's `ML_G
 
 HTTP port bind failure (2026-11-27, 23:18 UTC): on a `systemctl restart` the new process logged `Error: Couldn't open TCP socket: bind` for 44444 and only listened on `[::]:44444`. IPv4 clients then couldn't download the newly deployed `jca_mapvote_v4.pk3` and got "Pure check failed: basewf/jca_mapvote_v4.pk3", so nobody new could join (players already holding the pak, like Jazcash after testing, were affected too until reconnecting to a good process). `systemctl stop`, a few seconds, `systemctl start` bound both. After any restart, check `ss -ltnp | grep 44444` shows both `0.0.0.0:44444` and `[::]:44444`, especially when a new pak is on the pure list. It happened again on 2026-11-29 (23:00 UTC) after a stop, 3s wait, start; a second stop, 8s wait, start bound both, so wait longer than 3s.
 
+## Multiple servers and the agent
+
+Since 2026-12 JCA can run on several boxes with shared stats (London on this OVH box, Nuremberg on netcup, more later). The
+website (the **hub**, whichever box jazcash.com points at) never reads a game's own files: every game server, including
+the one on the hub's box, runs `agent/jca-agent.mjs` (systemd `jca-agent.service`, from `agent/jca-agent.service` with the
+box's user filled in; settings and its token in `/etc/jca-agent.env`, mode 600). It copies the event log, the console
+log, live.json, maps.json and finished demos up to `https://jazcash.com/api/jca/agent/*`, and writes the files the site
+makes for the game (the hub ratings, countries, announce, rotation, tips, map titles) into the write dir. How the site
+side works: `~/jazcash.com` README "Multiple servers". The hub's list of servers is `~/jca-data/servers.json` there.
+
+- Each server's identity: `g_jca_server_id` (in that box's `server-secrets.cfg`, e.g. `nbg`; empty on London, the legacy
+  server). It's added to every stats line and to live.json as `srv`. The site goes by the agent's token, not this.
+- Ratings: each server rates its own rounds into its own `ratings/jca.txt`, and `RatingSystem.mergeHub()` (ratings.as)
+  takes a player's line from `ratings/jca-hub.txt` (the site's, ~5s behind) when it has more rounds, at every map load
+  and round start. Never edit `jca-hub.txt` by hand: the agent overwrites it.
+- The agent never sends a byte twice and never skips one: the hub appends only at the offset it already has (409 with its
+  size otherwise), the agent keeps a base per log in `~/.local/state/jca-agent.json`, a deleted and recreated
+  `wfconsole.log` (new inode) carries on after the hub's copy, and if the hub ever has more than the local file it only
+  sends what the file gets next. If the hub is down the game is unaffected and the agent catches up. Logs:
+  `journalctl -u jca-agent` (one line per kind of failure a minute).
+- `agent/test/run.sh` tests all of that against a stand-in hub (`agent/test/mockhub.mjs`, ~50s); run it after any change
+  to the agent.
+- Users differ per box (ubuntu in London, jaz in Nuremberg): never hardcode `/home/ubuntu` in anything a node installs.
+
 ## Data files: handle with care
 
 - `stats/jca-events.jsonl`: append-only, live player data, the source of everything on jazcash.com. Never truncate or rewrite it. If you change the line format, bump `STATS_VERSION` in stats.as and update `~/jazcash.com/server/utils/jca/ingest.ts`.
-- `ratings/jca.txt`: one player per line, `<steam_id> <mu> <sigma> <rounds> <name>`. Live player data: don't delete or overwrite it without asking.
+- `ratings/jca.txt`: one player per line, `<steam_id> <mu> <sigma> <rounds> <name>`. Live player data: don't delete or overwrite it without asking. `ratings/jca-hub.txt` beside it is the site's copy of everyone's latest rating, written by the agent (see Multiple servers above).
 - `demos/server/*.wfdz22` (in the write directory): the engine records a demo of every game by itself (`g_autorecord`, on by default; from the end of warmup to POSTMATCH) and keeps the newest `g_autorecord_maxdemos` (200, ~1.4GB, about a week), deleting older ones. jazcash.com/jca/watch/<game> plays them in the browser and offers them for download (`~/jazcash.com/server/utils/jca/demos.ts`, website docs "Watch page"). Raising the limit costs ~7MB of disk per game. A `.rec` file is one being recorded.
 - `~/jca-data/`: the website's SQLite db (derived from the event log, can be rebuilt), session secret, GeoIP database, IP backfill. See the website docs.
 

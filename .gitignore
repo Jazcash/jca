@@ -1,3 +1,6 @@
 /test.as
 todo.txt# server secrets (rcon_password, password) live only on the server, never in git
 server-secrets.cfg
+
+# agent test output
+agent/test/work/

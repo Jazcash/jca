@@ -47,6 +47,11 @@ One small VPS (OVH, 4 vCPU, 3.8GB RAM, 80GB disk) runs everything:
 - Website: `~/jazcash.com/.claude/CLAUDE.md`.
 - Engine source: `~/warfork/engine-src` (see Useful links at the bottom).
 
+Since 2026-12 there can be several game servers sharing stats and ratings (London here, Nuremberg, more later): each runs
+`agent/jca-agent.mjs`, which moves the files above to and from jazcash.com (the hub) over HTTPS, so the arrows in the
+diagram go through the agent and the site's own copies in `~/jca-data/servers/<id>/`. Ratings stay in sync through
+`ratings/jca-hub.txt` (`RatingSystem.mergeHub`). Details: [docs/server.md](docs/server.md#multiple-servers-and-the-agent).
+
 ## How it differs from stock CA
 
 - No armor. Players spawn with health only (`ent.health` in `GT_PlayerRespawn`, [gt-callins.as](../gametypes/jca/gt-callins.as)). The current value is 300, deliberately above stock CA: its 100hp + 150ra is worth exactly 250, because Warfork armor protection and degradation are both 0.66 (`G_CheckArmor` in the engine), so each armor point stops one damage.
@@ -91,7 +96,8 @@ gametypes/
                     GT_ScoreboardMessage, GT_Command, match-state hooks
     ca-round.as     cCARound: the round state machine (PREROUND, ROUND, ROUNDFINISHED, POSTROUND),
                     spawn selection, win detection, 1v1 time limit
-    ratings.as      RatingSystem: OpenSkill maths, persistence to ratings/jca.txt, rebalance vote
+    ratings.as      RatingSystem: OpenSkill maths, persistence to ratings/jca.txt, rebalance vote, mergeHub (ratings/jca-hub.txt
+                    from the site: other servers' ratings)
     assists.as      AssistTracker
     mvp.as          MvpTracker (most damage dealt per round)
     stats-carry.as  StatsCarry: keeps kills/deaths/damage across the engine's stat wipes
@@ -138,6 +144,8 @@ server/           The live server's config files, deployed by scripts/deploy-con
   install/          -> ~/warfork/server/ (basewf/server.cfg; secrets are NOT here, see Deployment)
   home/             -> ~/.local/share/warfork-2.1/ (basewf/configs/server/gametypes/jca.cfg, basewf/maps/*.txt)
   systemd/          -> /etc/systemd/system/ (warfork.service, warfork.service.d/memory.conf, system.slice.d/warfork-memory.conf)
+agent/            jca-agent.mjs (game server <-> jazcash.com, see docs/server.md "Multiple servers and the agent"), its systemd
+                  unit, and test/ (run.sh against a stand-in hub)
 camera/           Livestream files (retired 2026-12-03), used in place from this checkout (not by deploy-config): autoexec.cfg for the
                   camera client, huds/ (its own HUD: chat without the typing box, docs/server.md#livestream), mediamtx.yml, tvconnect.c (LD_PRELOAD shim, see CLAUDE.md "Livestream camera"),
                   audio-relay.py (client sound pipe -> ffmpeg, keeps sound in sync; docs/server.md#livestream)

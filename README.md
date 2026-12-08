@@ -46,6 +46,7 @@ OpenSkill is an open alternative to Microsoft's TrueSkill. Further reading: [Ope
 - `callvote rebalance` splits the players into the two teams with the closest total `mu` (team sizes differ by at most one), moving as few players as possible (nobody moves unless the split gets closer), and prints the predicted win chance. `callvote shuffle` is unchanged.
 - Players see their new rating and the change in the console after each round, the change to one decimal place (e.g. `Skill: 71 (+0.3)`), so small moves don't show as +0.
 - Ratings are saved after every rated round to `ratings/jca.txt` in the server's write directory (e.g. `~/.local/share/warfork-2.1/basewf/`), one line per player: `<steam_id> <mu> <sigma> <rounds> <name>`.
+- Ratings are shared between JCA servers: jazcash.com sends every server each player's latest rating (`ratings/jca-hub.txt`, same format), and a server takes a player's line from it whenever it has more rated rounds than its own, at every map load and round start. A player can only be on one server at a time, so the one with more rounds always has the newer rating.
 
 Tuning constants are at the top of `gametypes/jca/ratings.as`.
 ## Player Stats
