@@ -167,11 +167,13 @@ ui/
 scripts/
   deploy.sh         Deploy a commit's gametype to the live server (see Deployment)
   deploy-config.sh  Deploy a commit's server/ configs to the live server (see Deployment)
+  nodes.sh          Sourced by the deploy scripts: the other game nodes, from ~/jca-data/nodes.json (docs/server.md "Multiple servers")
+  sync-node-maps.sh Copy this box's map paks and maps/*.txt to every node (after adding or removing maps)
   compile-check.sh  Compile the gametype on a throwaway server (port 44490)
-  rcon.py           rcon to the live server; `rcon.py who` says whether a restart is OK
+  rcon.py           rcon to the live server (`--server <id>` for another node); `rcon.py who` says whether a restart is OK
   camera.sh         Livestream camera (retired 2026-12-03): Xvfb + game client (sound through a pipe) + ffmpeg to mediamtx (docs/server.md#livestream)
   dev-servers.sh    List/stop agents' dev servers (website and game); cron `reap` stops idle (>1h) and extra ones
-  restart-when-empty.sh One-shot cron job: restart (and optionally move paks out) once the server is empty
+  restart-when-empty.sh One-shot cron job: restart (and optionally move paks out) once the server is empty (this box's server only)
   build-flags.sh    Builds assets/jca_flags_v*.pk3
   build-mapvote-pak.sh Builds assets/jca_mapvote_v*.pk3 (the vote page)
   build-levelshots-pak.sh Builds assets/jca_levelshots_v*.pk3 (map pictures) from a folder of <map>.jpg or an earlier pak (any layout)
