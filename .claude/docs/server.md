@@ -39,7 +39,7 @@ systemd unit `warfork.service` (`systemctl cat warfork`): runs as `ubuntu` in `~
   (`/etc/systemd/journald.conf.d/size.conf`, 2026-12-03; it was 3.9 GB): the oldest messages go first, so recent ones are always kept.
 - Restart: `sudo systemctl restart warfork`. **Run `scripts/rcon.py who` first** and only go ahead if it exits 0 (empty, or only Jazcash) or Jazcash has explicitly OK'd this restart. A restart takes a while (steamcmd update first), and players have to reconnect.
 - A restart is only needed for: `sv_pps`, `sv_maxclients`, engine updates, new paks (don't use `maplist rebuild` for those, see [Maps](#maps)), or a hung server. Gametype deploys don't need one.
-- Restart later, when it's empty: `scripts/restart-when-empty.sh --install [--move-pak <name.pk3>]...` adds a one-shot cron job (crontab of `ubuntu`, marked `# jca-restart-when-empty`) that checks `rcon.py who` every minute and, after 2 OK checks in a row, stops the server, moves the named paks to `~/warfork/removed-paks/`, starts it, checks port 44444 bound on IPv4 and IPv6 (one more stop/start if not, see below), then removes its own cron line. It gives up after 72h. `--status` shows the job and the log (`~/.local/state/jca-restart-when-empty/log`), `--cancel` removes it. Use it instead of keeping an agent session open polling for an empty server (Jazcash's request, 2026-11-30: a session waiting burns tokens). Background `sleep` loops in agent sessions also got killed after one iteration that day.
+- Restart later, when it's empty: `scripts/restart-when-empty.sh [--server <id>] --install [--move-pak <name.pk3>]...` (`--server` for another node: it checks `rcon.py --server <id> who` and stops/starts that node over SSH, with its own cron line `# jca-restart-when-empty-<id>`, state and log) adds a one-shot cron job (crontab of `ubuntu`, marked `# jca-restart-when-empty`) that checks `rcon.py who` every minute and, after 2 OK checks in a row, stops the server, moves the named paks to `~/warfork/removed-paks/`, starts it, checks port 44444 bound on IPv4 and IPv6 (one more stop/start if not, see below), then removes its own cron line. It gives up after 72h. `--status` shows the job and the log (`~/.local/state/jca-restart-when-empty/log`), `--cancel` removes it. Use it instead of keeping an agent session open polling for an empty server (Jazcash's request, 2026-11-30: a session waiting burns tokens). Background `sleep` loops in agent sessions also got killed after one iteration that day.
 - Snapshot rate: `sv_pps` can only be set on the command line, i.e. in ExecStart (`+set sv_pps ...`). It's unset, so the engine default of 20 applies (40 was tried and reverted while checking whether it hurt players' connections).
 - Memory: the VPS (OVH "VPS Le-4": 4 vCPU, 3.8GB RAM usable, 80GB disk, 1Gbit/s; upgraded on 2026-11-28 from Le-2: 2 vCPU, 1.9GB, 40GB, 500Mbit/s, partly because of the swapping below) also builds jazcash.com and runs the Claude Code sessions. The upgrade was a reboot with the IP, data and services unchanged; cloud-init grew the root partition to the new disk by itself at boot. The game server has priority over everything else on the box (Jazcash, 2026-12-04). The drop-in `/etc/systemd/system/warfork.service.d/memory.conf` gives it `MemoryMin=500M` (a hard guarantee: the kernel never reclaims or swaps that much of it, whatever else needs memory), `MemorySwapMax=0`, `OOMScoreAdjust=-1000` (never OOM-killed), `CPUWeight=1000` and `Nice=-5`; `system.slice.d/warfork-memory.conf` gives `system.slice` the same `MemoryMin` (protection only reaches a cgroup through protected parents) and `CPUWeight=400` over `user.slice`, where Claude sessions and their dev servers run. Before 2026-12-04 it was only `MemoryLow=350M` (also set on `system.slice` with `systemctl set-property`, in `/etc/systemd/system.control/system.slice.d/50-MemoryLow.conf`, which overrides `/etc/systemd/system` drop-ins, so it was deleted), `MemorySwapMax=0` and `OOMScoreAdjust=-900`. `MemoryLow` alone didn't stop it being swapped: on 2026-11-28 over half the server was in swap (the kernel breaches `MemoryLow` when nothing else is reclaimable, see `memory.events` `low` in `/sys/fs/cgroup/system.slice/warfork.service/`; it had counted 35k breaches by 2026-12-04), giving ~1 major page fault/s and 196k UDP `RcvbufErrors` in `/proc/net/snmp` (packets dropped while the server stalled), which players felt as lag. Check `grep VmSwap /proc/$(pgrep -f 'wf_server.*server.cfg')/status` is 0 and the UDP `RcvbufErrors` counter if lag is reported again. The cgroup settings apply live on `daemon-reload`; `Nice` only at the next start (or `sudo renice -n -5 -p <pid>`), and `OOMScoreAdjust` likewise (or write `/proc/<pid>/oom_score_adj`). Its peak is ~300MB. Idle Claude Code sessions use 75-270MB each; archive them before heavy work. Dev servers are the other big user (a `nuxi dev` grows to 0.8-1.4GB): on 2026-12-04 two forgotten ones held 2.2GB and pushed the site and the web relay into swap. `scripts/dev-servers.sh` lists them (with the Claude session that started each, found through `CLAUDE_CODE_SESSION_ID` in the process environment, and how long since that session's transcript in `~/.claude/projects/` changed) and `stop <pid>` stops one; the crontab runs `dev-servers.sh reap` every 10 minutes (installed with `--install`), which stops those whose session has been inactive over an hour and all but the most recently used website and game one, logging to `~/warfork/dev-servers.log`. Live services (anything in a `system.slice/*.service` cgroup) are never touched.
 
@@ -125,6 +125,12 @@ side works: `~/jazcash.com` README "Multiple servers". The hub's list of servers
 - `agent/test/run.sh` tests all of that against a stand-in hub (`agent/test/mockhub.mjs`, ~50s); run it after any change
   to the agent.
 - Users differ per box (ubuntu in London, jaz in Nuremberg): never hardcode `/home/ubuntu` in anything a node installs.
+- Each node has a `~/CLAUDE.md` (from `~/jazcash-server/node/CLAUDE.md`, installed by `setup-game-node.sh`) telling a Claude
+  session there what the box is, the restart rule and that the repos and docs are here on the hub. Keep it in step
+  when what runs on a node changes.
+- Nodes as of 2026-12-08: `london` (this box, user ubuntu, the hub too) and `nbg` (netcup Nuremberg, 62.83.178.14, user
+  jaz, Debian 13, 2 vCPU / 3.8GB, Node 20 from Debian). Each server's browser name is `g_jca_hostname` in its own
+  `server-secrets.cfg` (`JCA - EU (London)`, `JCA - EU (Nuremberg)`).
 - Setting up a node, the relays, moving the hub: `~/jazcash-server` README ("Adding a game node", `scripts/setup-game-node.sh`,
   `scripts/relays.sh`, `scripts/adopt-agent.sh`). `setup-game-node.sh` registers each remote node in the hub's
   `~/jca-data/nodes.json` (`[{"id": "nbg", "ssh": "jaz@62.83.178.14"}]`; the hub's own server isn't listed), which
@@ -197,21 +203,31 @@ Since 2026-12-03, jazcash.com/jca/live shows the live scoreboard with the Warfor
 the browser (WebAssembly build of warfork-qfusion's `wasm-client` branch, built here) in place of the stream: an iframe of `/jca/webclient/?embed=1` (the site's `components/JcaWebClient.vue`).
 It was tried out at /jca/live-test (now a redirect) and replaced the livestream the same day. Nothing of it is in this repo; it lives in `~/warfork-web`:
 
-- `warfork-webrelay.service`: `~/warfork-web/relay/wftv_server.x86_64` (WarforkTV relay) with HOME `~/warfork-web/tvhome`
-  (its `tvserver_autoexec.cfg` there overrides the install's), on 127.0.0.1:44491 only, `tv_public 0`,
-  connected to 127.0.0.1:44400 as "JCA TV" (`tv_name` in tvhome's tvserver_autoexec.cfg; "JCA Web Relay" until 2026-12-05, Jazcash). `+set tv_maxmvclients 64` in its unit (the default 4 can
-  only be raised at startup): past that many, browser viewers get the relay's single view and can't pick players. It takes one of the live server's `sv_maxmvclients` (4)
-  slots, like the camera. The gametype leaves it out of human counts through `isBroadcaster` (camera.as);
-  before that existed it counted as a map-vote voter and showed in live.json `specs`.
-  It reconnects by itself after map changes and timeouts, but when the server says "Server quit" (a
-  `systemctl stop/restart warfork`) it shuts its upstream down for good and keeps running with nothing behind
-  it: browsers hang on "Loading the map..." and its log says `Relay shutdown: Server disconnected: Server quit`
-  (2026-12-04: dead from a 15:48 UTC server restart until Jazcash noticed at 17:40). So the unit has
-  `PartOf=warfork.service` and `WantedBy=warfork.service` (restarting/stopping/starting the server does the
-  same to the relay); before its first connect it retries every 3s indefinitely, so starting while the server
-  is still in steamcmd is fine. The unit's source copy is `~/warfork-web/warfork-webrelay.service`; after editing,
-  copy it to /etc/systemd/system, `daemon-reload` and `reenable`. Check it's connected: `scripts/rcon.py status`
-  lists `JCA TV`. Its journal arrives in bursts (stdout is buffered); `tvhome/.../basewf/tvconsole.log` is current.
+- Relays, one per JCA server, on the hub (since 2026-12-08; before that a single `warfork-webrelay.service` watching
+  127.0.0.1:44400, `PartOf=warfork.service`): the template `warfork-webrelay@<id>.service` (source
+  `~/jazcash-server/systemd/warfork-webrelay@.service`) runs `~/warfork-web/relay/wftv_server.x86_64` (WarforkTV relay)
+  through `~/jazcash-server/scripts/relay-run.sh`, with `RELAY_UPSTREAM` (the server's `addr`) and `RELAY_PORT` (its
+  `tvPort`: london 44491, nbg 44492, the next one 44493...) from `/etc/jca-relay/<id>.env`, and HOME
+  `~/warfork-web/tvhome-<id>` (its `tvserver_autoexec.cfg` overrides the install's). `~/jazcash-server/scripts/relays.sh`
+  writes all of that from `~/jca-data/servers.json`, enables each relay and gives the bridge (`warfork-webbridge`) an
+  `--allow` for every relay port (drop-in `warfork-webbridge.service.d/relays.conf`); re-run it after adding a server or
+  changing an `addr`. Each listens on 127.0.0.1 and ::1 only, `tv_public 0`, and joins its game as "JCA TV" (`tv_name`).
+  `+set tv_maxmvclients 64` in the unit (the default 4 can only be raised at startup): past that many, browser viewers
+  get the relay's single view and can't pick players. It takes one of the game's `sv_maxmvclients` (4) slots, like the
+  camera. The gametype leaves it out of human counts through `isBroadcaster` (camera.as: any `client.tv`, since a
+  remote server's relay connects from the hub's address); `rcon.py who` counts it under relay(s)/camera.
+  A relay reconnects by itself after map changes and timeouts, but when the server says "Server quit" (a
+  `systemctl stop/restart warfork`) it drops its upstream for good and keeps running with nothing behind it: browsers
+  hang on "Loading the map..." (2026-12-04: dead from a 15:48 UTC restart until Jazcash noticed at 17:40). A remote
+  server's restart can't restart a unit here, so `relay-run.sh` reads the relay's output and, on
+  `Disconnected: Server disconnected`, kills it and exits 1; `Restart=always` starts a fresh one, which retries every 3s
+  until the server is back. The relay is run under `stdbuf -oL`: into a pipe its output was block-buffered, so that line
+  never arrived (2026-12-08, Nuremberg's first restart left its relay dead).
+  Ports 44400-44499 are reserved (`net.ipv4.ip_local_reserved_ports`, `~/jazcash-server/sysctl/60-warfork-ports.conf`)
+  so nothing gets them as a random local port: on 2026-12-08 the site's own UDP socket was given 44492 and the
+  Nuremberg relay could only bind ::1, so the bridge's 127.0.0.1:44492 reached the site. Check a relay:
+  `sudo ss -uanp | grep 4449` shows each port held by `wftv_server` on 127.0.0.1 and ::1, `journalctl -u
+  warfork-webrelay@<id>` shows `<addr>: Connected`, and `scripts/rcon.py [--server <id>] who` counts a relay.
 - Delay (2026-12-03, Jazcash: "as little delay as possible", in step with the page scoreboard): the stock relay
   holds everything back 30s (`RELAY_GLOBAL_DELAY` in a public build) with a 3s floor, so the relay is our own
   build of the live server's source (2.15, commit 82128e31, worktree `~/warfork-web/relay-src` on branch
