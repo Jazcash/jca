@@ -21,7 +21,7 @@ units=("$@")
 BASEWF=warfork/server/basewf
 WRITE=.local/share/warfork-2.1/basewf
 sha() { sha1sum "$1" 2>/dev/null | cut -c1-12; }
-normalise() { sed -e "s#$HOME#@HOME@#g" -e 's#^User=.*#User=@USER@#' -e 's#^ExecStart=[^ ]*/node #ExecStart=@NODE@ #' "$1" | sha1sum | cut -c1-12; }
+normalise() { sed -e '/^[[:space:]]*#/d' -e "s#$HOME#@HOME@#g" -e 's#^User=.*#User=@USER@#' -e 's#^ExecStart=[^ ]*/node #ExecStart=@NODE@ #' "$1" | sha1sum | cut -c1-12; }
 out() { printf '%s\t%s\t%s\n' "$1" "$2" "${3:-missing}"; }
 
 # the gametype as deployed

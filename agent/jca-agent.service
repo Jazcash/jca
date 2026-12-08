@@ -1,7 +1,9 @@
 # jca-agent: links this box's JCA game server to the hub (agent/jca-agent.mjs).
-# Installed by jazcash-server/scripts/setup-game-node.sh, which copies jca-agent.mjs to @HOME@/jca-agent/ and fills in
-# @USER@ and @HOME@ (ubuntu on the London box, jaz on the Nuremberg one) and @NODE@ (Debian's /usr/bin/node, or fnm's
-# default where that's how the box has node: systemd doesn't see fnm's PATH).
+# Installed by jazcash-server/scripts/setup-game-node.sh (and kept up to date by scripts/deploy.sh through
+# agent/install.sh), which copies jca-agent.mjs to ~/jca-agent/ and fills in the placeholders below for the box: its
+# user and home (ubuntu on the London box, jaz on the Nuremberg one) and its node binary (Debian's /usr/bin/node, or
+# fnm's default where that's how the box has node: systemd doesn't see fnm's PATH). Keep the placeholders out of
+# these comments: they'd be filled in here too.
 # Settings and the token: /etc/jca-agent.env (mode 600, root): JCA_HUB, JCA_TOKEN, JCA_WRITE_DIR.
 [Unit]
 Description=JCA agent (game server <-> jazcash.com)
