@@ -144,7 +144,7 @@ server/           The live server's config files, deployed by scripts/deploy-con
   install/          -> ~/warfork/server/ (basewf/server.cfg; secrets are NOT here, see Deployment)
   home/             -> ~/.local/share/warfork-2.1/ (basewf/configs/server/gametypes/jca.cfg, basewf/maps/*.txt)
   systemd/          -> /etc/systemd/system/ (warfork.service, warfork.service.d/memory.conf, system.slice.d/warfork-memory.conf)
-agent/            jca-agent.mjs (game server <-> jazcash.com, see docs/server.md "Multiple servers and the agent"), its systemd
+agent/            jca-agent.mjs (game server <-> jazcash.com, see docs/server.md "Multiple servers and the agent"), install.sh (deploy.sh runs it on every box), its systemd
                   unit, and test/ (run.sh against a stand-in hub)
 camera/           Livestream files (retired 2026-12-03), used in place from this checkout (not by deploy-config): autoexec.cfg for the
                   camera client, huds/ (its own HUD: chat without the typing box, docs/server.md#livestream), mediamtx.yml, tvconnect.c (LD_PRELOAD shim, see CLAUDE.md "Livestream camera"),
@@ -169,6 +169,7 @@ scripts/
   deploy-config.sh  Deploy a commit's server/ configs to the live server (see Deployment)
   nodes.sh          Sourced by the deploy scripts: the other game nodes, from ~/jca-data/nodes.json (docs/server.md "Multiple servers")
   sync-node-maps.sh Copy this box's map paks and maps/*.txt to every node (after adding or removing maps)
+  check-nodes.sh    Check every server runs the same gametype, paks, configs, agent and engine (node-manifest.sh runs on each)
   compile-check.sh  Compile the gametype on a throwaway server (port 44490)
   rcon.py           rcon to the live server (`--server <id>` for another node); `rcon.py who` says whether a restart is OK
   camera.sh         Livestream camera (retired 2026-12-03): Xvfb + game client (sound through a pipe) + ffmpeg to mediamtx (docs/server.md#livestream)
