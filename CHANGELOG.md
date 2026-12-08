@@ -8,6 +8,11 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
+## 2026-12-08
+- A second JCA server, in Nuremberg (Germany), for players further east. It shares skill ratings, stats, the leaderboard and the Hall of Fame with the London server, so your rating follows you whichever one you play on. Hall of Fame medals are announced on the server where they were won.
+- The [Live page](/jca/live) has a tab for each server (it opens on the busier one), each with its own in-browser view, scoreboard and Join link. "Notify me" counts players on any server.
+- The [Games page](/jca/games) shows which server each game was played on, and can show one server's games only.
+
 ## 2026-12-06
 - Live page and replays: if your browser isn't using your graphics card (hardware acceleration off, or turned on without restarting the browser), a warning above the game view now says so and how to fix it. Without it the view runs at about 1 frame a second.
 - Map downloads: the [Maps page](/jca/maps) has every map on the server in one zip (about 1.3GB), so you can install them all before joining instead of waiting at each new map. Each map can also be downloaded on its own, along with any texture packs it uses: the game only downloads the map itself, so some converted Quake 3 maps showed missing textures.
