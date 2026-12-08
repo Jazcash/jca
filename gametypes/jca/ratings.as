@@ -394,11 +394,13 @@ class RatingSystem {
         this.index.deleteAll();
         this.baseline = RATING_MU;
 
-        if (!G_FileExists(RATINGS_FILE)) {
-            return;
+        // No early return without the file: a new server's first map load must still merge the hub's ratings and work
+        // out the baseline from them. Returning here (until 2026-12-08) left Nuremberg's baseline at RATING_MU (25)
+        // while everyone's average was 22.55, so its scoreboard showed every rating 10 lower until the next map.
+        String content = "";
+        if (G_FileExists(RATINGS_FILE)) {
+            content = G_LoadFile(RATINGS_FILE);
         }
-
-        String content = G_LoadFile(RATINGS_FILE);
         array<String@>@ lines = StringUtils::Split(content, "\n");
 
         for (uint i = 0; i < lines.length(); i++) {
