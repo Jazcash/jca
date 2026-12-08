@@ -16,6 +16,10 @@
 # map load, so the deploy takes effect at the next map change and the current
 # game carries on undisturbed.
 #
+# Then the same files go to every other JCA game node in ~/jca-data/nodes.json
+# (scripts/nodes.sh; JCA_NO_NODES=1 skips them). A node that can't be reached is
+# reported and skipped; deploying the same commit again catches it up.
+#
 # Paks in assets/ (e.g. the flag images) are copied into the server's basewf
 # directory too. They're never removed from there, even when rolling back to a
 # commit without them. The server only notices a pak it hasn't seen before after
@@ -36,13 +40,15 @@ for arg in "$@"; do
     case "$arg" in
         --dry-run) dry_run=1 ;;
         --force) force=1 ;;
-        -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) echo "unknown option: $arg" >&2; exit 2 ;;
         *) rev="$arg" ;;
     esac
 done
 
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+# shellcheck source=nodes.sh
+. scripts/nodes.sh
 commit=$(git rev-parse --verify "$rev^{commit}")
 short=$(git rev-parse --short "$commit")
 
@@ -105,7 +111,26 @@ else
     done
 fi
 
+# the same files to every other game node (same paths, relative to its user's home)
+deploy_nodes() {
+    local id target failed=()
+    local n=(-n) rel_dest="${DEST#"$HOME"/}" rel_assets="${ASSET_DEST#"$HOME"/}"
+    [ $dry_run -eq 1 ] || n=()
+    while read -r id target <&3; do
+        if "${JCA_RSYNC[@]}" -a --delete "${n[@]}" "$tmp/new/gametypes/jca/" "$target:$rel_dest/jca/" \
+            && "${JCA_RSYNC[@]}" -a "${n[@]}" "$tmp/new/gametypes/jca.gt" "$tmp/new/gametypes/jca.gtd" "$target:$rel_dest/" \
+            && { [ -z "$(ls "$tmp/new"/assets/*.pk3 2>/dev/null)" ] || "${JCA_RSYNC[@]}" -a --checksum "${n[@]}" "$tmp/new"/assets/*.pk3 "$target:$rel_assets/"; }; then
+            echo "  node $id ($target): ${n:+would be }deployed"
+        else
+            echo "  node $id ($target): FAILED (deploy the same commit again to catch it up)" >&2
+            failed+=("$id")
+        fi
+    done 3< <(jca_nodes)
+    [ ${#failed[@]} -eq 0 ]
+}
+
 if [ $dry_run -eq 1 ]; then
+    deploy_nodes || true
     echo "(dry run: nothing copied, tag not moved)"
     exit 0
 fi
@@ -124,7 +149,10 @@ matches_live "$tmp/new" >/dev/null
 
 git tag -f "$TAG" "$commit" >/dev/null
 echo "$(date '+%Y-%m-%d %H:%M:%S') $short $(git log -1 --format=%s "$commit")" >>"$LOG"
+nodes_ok=1
+deploy_nodes || nodes_ok=0
 echo "Deployed $short. It takes effect at the next map change (no restart needed)."
+[ $nodes_ok = 1 ] || echo "WARNING: some nodes didn't get it (above): deploy $short again once they're reachable." >&2
 if [ ${#new_paks[@]} -gt 0 ]; then
     echo "New pak(s) ${new_paks[*]}: they load at the next restart (or 'maplist rebuild' over rcon, which once hung the live server with new paks on disk: see docs/server.md#maps)."
 fi

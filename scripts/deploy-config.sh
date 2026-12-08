@@ -24,6 +24,12 @@
 # It does NOT restart the server or change the map. It runs
 # `systemctl daemon-reload` when a systemd file changed (that doesn't restart
 # anything) and says what each change needs before it takes effect.
+#
+# Then the same files go to every other JCA game node in ~/jca-data/nodes.json
+# (scripts/nodes.sh; JCA_NO_NODES=1 skips them), the systemd ones with the node's
+# own user and home in place of ubuntu's. Each node keeps its own
+# server-secrets.cfg (its rcon password, g_jca_server_id and name). A node that
+# can't be reached is reported; deploying the same commit again catches it up.
 
 set -euo pipefail
 
@@ -42,13 +48,15 @@ for arg in "$@"; do
     case "$arg" in
         --dry-run) dry_run=1 ;;
         --force) force=1 ;;
-        -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) echo "unknown option: $arg" >&2; exit 2 ;;
         *) rev="$arg" ;;
     esac
 done
 
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+# shellcheck source=nodes.sh
+. scripts/nodes.sh
 commit=$(git rev-parse --verify "$rev^{commit}")
 short=$(git rev-parse --short "$commit")
 
@@ -156,7 +164,44 @@ if [ ${#changed[@]} -eq 0 ] && [ ${#removed[@]} -eq 0 ]; then
     echo "Live config already matches $short, nothing to copy."
 fi
 
+# the commit's files to every other game node: the whole of server/install and server/home (rsync only sends what
+# differs), files removed since the last deploy removed there too, and server/systemd with the node's user and home
+deploy_nodes() {
+    local id target ruser rhome failed=() f n=(-n) dry=echo
+    [ $dry_run -eq 1 ] || { n=(); dry=; }
+    while read -r id target <&3; do
+        if ! read -r ruser rhome < <("${JCA_SSH[@]}" "$target" 'echo "$(id -un) $HOME"'); then
+            echo "  node $id ($target): FAILED, can't reach it" >&2; failed+=("$id"); continue
+        fi
+        rm -rf "$tmp/node" && mkdir -p "$tmp/node" && cp -r "$tmp/new/server/." "$tmp/node/"
+        find "$tmp/node" -name '*.example' -delete
+        if [ -d "$tmp/node/systemd" ]; then find "$tmp/node/systemd" -type f -exec sed -i "s#/home/ubuntu#$rhome#g; s#^User=ubuntu\$#User=$ruser#" {} +; fi
+        local ok=1
+        [ ! -d "$tmp/node/install" ] || "${JCA_RSYNC[@]}" -rlpt -i "${n[@]}" "$tmp/node/install/" "$target:warfork/server/" || ok=0
+        [ ! -d "$tmp/node/home" ] || "${JCA_RSYNC[@]}" -rlpt -i "${n[@]}" "$tmp/node/home/" "$target:.local/share/warfork-2.1/" || ok=0
+        for f in "${removed[@]}"; do
+            case "$f" in
+                server/install/*) $dry "${JCA_SSH[@]}" "$target" rm -f "warfork/server/${f#server/install/}" || ok=0 ;;
+                server/home/*) $dry "${JCA_SSH[@]}" "$target" rm -f ".local/share/warfork-2.1/${f#server/home/}" || ok=0 ;;
+                server/systemd/*) $dry "${JCA_SSH[@]}" "$target" sudo rm -f "/etc/systemd/system/${f#server/systemd/}" || ok=0 ;;
+            esac
+        done
+        if [ -d "$tmp/node/systemd" ]; then
+            if [ $dry_run -eq 1 ]; then
+                echo "  node $id: would install server/systemd/* into /etc/systemd/system (for $ruser)"
+            else
+                "${JCA_RSYNC[@]}" -r --delete "$tmp/node/systemd/" "$target:/tmp/jca-config-units/" \
+                    && "${JCA_SSH[@]}" "$target" 'sudo cp -r /tmp/jca-config-units/. /etc/systemd/system/ && rm -rf /tmp/jca-config-units && sudo systemctl daemon-reload' \
+                    || ok=0
+            fi
+        fi
+        if [ $ok = 1 ]; then echo "  node $id ($target): ${n:+would be }deployed"; else echo "  node $id ($target): FAILED (deploy the same commit again)" >&2; failed+=("$id"); fi
+    done 3< <(jca_nodes)
+    [ ${#failed[@]} -eq 0 ]
+}
+
 if [ $dry_run -eq 1 ]; then
+    deploy_nodes || true
     echo "(dry run: nothing copied, tag not moved)"
     exit 0
 fi
@@ -197,7 +242,10 @@ if [ $systemd_changed -eq 1 ] && [ -n "$SUDO" ]; then $SUDO systemctl daemon-rel
 
 git tag -f "$TAG" "$commit" >/dev/null
 echo "$(date '+%Y-%m-%d %H:%M:%S') config $short $(git log -1 --format=%s "$commit")" >>"$LOG"
+nodes_ok=1
+deploy_nodes || nodes_ok=0
 echo "Deployed config $short."
+[ $nodes_ok = 1 ] || echo "WARNING: some nodes didn't get it (above): deploy $short again once they're reachable." >&2
 for n in "${needs[@]}"; do echo "  $n"; done
 if [ ${#needs[@]} -gt 0 ] && printf '%s\n' "${needs[@]}" | grep -q restart; then
     if scripts/rcon.py who >/dev/null 2>&1; then
@@ -205,4 +253,7 @@ if [ ${#needs[@]} -gt 0 ] && printf '%s\n' "${needs[@]}" | grep -q restart; then
     else
         echo "Other people are on the server (scripts/rcon.py who): don't restart until it exits 0, or Jazcash says so."
     fi
+    while read -r id _ <&3; do
+        echo "  node $id: the same goes for it; check with scripts/rcon.py --server $id who before restarting it"
+    done 3< <(jca_nodes)
 fi
