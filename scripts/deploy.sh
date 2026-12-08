@@ -20,6 +20,11 @@
 # (scripts/nodes.sh; JCA_NO_NODES=1 skips them). A node that can't be reached is
 # reported and skipped; deploying the same commit again catches it up.
 #
+# The commit's agent (agent/jca-agent.mjs and its unit) goes to this box and every
+# node too, through agent/install.sh on each: it's replaced and restarted only where
+# it changed (that never touches the game). --dry-run says where it would change.
+# scripts/check-nodes.sh shows whether every server runs the same things.
+#
 # Paks in assets/ (e.g. the flag images) are copied into the server's basewf
 # directory too. They're never removed from there, even when rolling back to a
 # commit without them. The server only notices a pak it hasn't seen before after
@@ -40,7 +45,7 @@ for arg in "$@"; do
     case "$arg" in
         --dry-run) dry_run=1 ;;
         --force) force=1 ;;
-        -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) echo "unknown option: $arg" >&2; exit 2 ;;
         *) rev="$arg" ;;
     esac
@@ -64,6 +69,7 @@ trap 'rm -rf "$tmp"' EXIT
 extract() {
     local paths=("${PATHS[@]}")
     if [ -n "$(git ls-tree --name-only "$1" -- assets)" ]; then paths+=(assets); fi
+    if [ -n "$(git ls-tree --name-only "$1" -- agent/install.sh)" ]; then paths+=(agent/install.sh agent/jca-agent.mjs agent/jca-agent.service); fi
     mkdir -p "$2"
     git archive "$1" "${paths[@]}" | tar -x -C "$2"
 }
@@ -111,6 +117,24 @@ else
     done
 fi
 
+# the agent: agent/install.sh from the commit, on this box (deploy_agent_here) or on a node over SSH (deploy_agent_on)
+agent_flag=()
+[ $dry_run -eq 1 ] && agent_flag=(--dry-run)
+deploy_agent_here() {
+    if [ ! -f "$tmp/new/agent/install.sh" ]; then echo "  (no agent/install.sh in $short: agent not deployed)"; return 0; fi
+    bash "$tmp/new/agent/install.sh" "${agent_flag[@]+"${agent_flag[@]}"}" "$tmp/new/agent" | sed 's/^/  here: /'
+    return "${PIPESTATUS[0]}"
+}
+deploy_agent_on() { # <id> <target>
+    [ -f "$tmp/new/agent/install.sh" ] || return 0
+    # copied even on a dry run: ~/jca-agent/incoming is only a staging folder, install.sh compares it with what's live
+    "${JCA_RSYNC[@]}" -a --delete --rsync-path="mkdir -p jca-agent/incoming && rsync" \
+            "$tmp/new/agent/install.sh" "$tmp/new/agent/jca-agent.mjs" "$tmp/new/agent/jca-agent.service" "$2:jca-agent/incoming/" \
+        || return 1
+    "${JCA_SSH[@]}" "$2" "bash jca-agent/incoming/install.sh ${agent_flag[*]-} jca-agent/incoming" </dev/null | sed "s/^/  node $1: /"
+    return "${PIPESTATUS[0]}"
+}
+
 # the same files to every other game node (same paths, relative to its user's home)
 deploy_nodes() {
     local id target failed=()
@@ -124,12 +148,18 @@ deploy_nodes() {
         else
             echo "  node $id ($target): FAILED (deploy the same commit again to catch it up)" >&2
             failed+=("$id")
+            continue
+        fi
+        if ! deploy_agent_on "$id" "$target"; then
+            echo "  node $id ($target): agent FAILED (deploy the same commit again to catch it up)" >&2
+            failed+=("$id")
         fi
     done 3< <(jca_nodes)
     [ ${#failed[@]} -eq 0 ]
 }
 
 if [ $dry_run -eq 1 ]; then
+    deploy_agent_here || true
     deploy_nodes || true
     echo "(dry run: nothing copied, tag not moved)"
     exit 0
@@ -150,9 +180,10 @@ matches_live "$tmp/new" >/dev/null
 git tag -f "$TAG" "$commit" >/dev/null
 echo "$(date '+%Y-%m-%d %H:%M:%S') $short $(git log -1 --format=%s "$commit")" >>"$LOG"
 nodes_ok=1
+deploy_agent_here || nodes_ok=0
 deploy_nodes || nodes_ok=0
 echo "Deployed $short. It takes effect at the next map change (no restart needed)."
-[ $nodes_ok = 1 ] || echo "WARNING: some nodes didn't get it (above): deploy $short again once they're reachable." >&2
+[ $nodes_ok = 1 ] || echo "WARNING: some servers didn't get all of it (above): deploy $short again once they're reachable." >&2
 if [ ${#new_paks[@]} -gt 0 ]; then
     echo "New pak(s) ${new_paks[*]}: they load at the next restart (or 'maplist rebuild' over rcon, which once hung the live server with new paks on disk: see docs/server.md#maps)."
 fi
