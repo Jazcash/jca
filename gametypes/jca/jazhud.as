@@ -1,6 +1,6 @@
 // JazHUD: Jazcash's client HUD (source in hud/jazhud/, built by scripts/build-jazhud-pak.sh into
 // assets/jca_jazhud_v<N>.pk3). It's the default HUD with the health shown as four 75HP segments (one per EB
-// shot), coloured by shots left. Players turn it on themselves with `cg_clientHUD jazhud` (a warmup tip says
+// shot), coloured by shots left. Players turn it on themselves with `cg_clientHUD jazhud` (and `cg_specHUD jazhud` for spectating) (a warmup tip says
 // so); the server can't change a client's HUD.
 //
 // precache() puts the pak on the pure list, so every player downloads it on joining, the same way as the
