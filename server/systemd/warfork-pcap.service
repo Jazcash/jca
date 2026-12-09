@@ -1,0 +1,24 @@
+# Rolling capture of the packets players send to the game server (UDP 44400 in, not the server's replies), so
+# after a crash we can see what the last client sent. 8 files of 25MB (~30-60 min with a full server), the oldest
+# overwritten. warfork.service's snapshot.sh copies them away when the server crashes.
+# The files hold everything clients send, rcon commands and their password included: root-only (UMask, -Z root).
+# Low priority, small: tcpdump filters in the kernel and only copies inbound game packets.
+# See .claude/docs/server.md "Crash logging".
+[Unit]
+Description=Warfork inbound packet ring (for crash investigations)
+After=network-online.target
+
+[Service]
+Type=simple
+UMask=0077
+ExecStartPre=/bin/mkdir -p -m 700 /var/log/warfork-pcap
+ExecStart=/usr/bin/tcpdump -i any -n -q -s 0 -B 4096 -C 25 -W 8 -Z root -w /var/log/warfork-pcap/in.pcap udp and dst port 44400
+Restart=always
+RestartSec=10
+Nice=19
+CPUWeight=10
+IOWeight=10
+MemoryMax=100M
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,19 @@
+# Every 10s, one line of the game server's memory/CPU into ~/warfork/crash/monitor/<day>.log (14 days kept), so a
+# crash or memory blow-up can be timed. Pure bash, no process started per sample. See .claude/docs/server.md
+# "Crash logging".
+[Unit]
+Description=Warfork server memory/CPU sampler (for crash investigations)
+
+[Service]
+Type=simple
+User=ubuntu
+ExecStart=/bin/bash /home/ubuntu/warfork/server/jca-crash/monitor.sh
+Restart=always
+RestartSec=30
+Nice=19
+CPUWeight=10
+IOWeight=10
+MemoryMax=50M
+
+[Install]
+WantedBy=multi-user.target

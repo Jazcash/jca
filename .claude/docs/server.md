@@ -23,7 +23,8 @@ Rules that matter most here (full list in [../CLAUDE.md](../CLAUDE.md#rules-from
 | Installed maps and rotation (for jazcash.com/jca/maps) | `<write dir>/stats/jca-maps.json` |
 | Files jazcash.com writes for the game | `<write dir>/stats/jca-announce.txt`, `<write dir>/stats/jca-countries.txt`, `<write dir>/stats/jca-maptitles.txt`, `<write dir>/stats/jca-rotation.txt`, `<write dir>/stats/jca-tips.txt` (warmup tips, edited on jazcash.com/jca/admin/tips; changes and who made them are logged in `~/jca-data/tips-changes.jsonl`) |
 | Map titles for BSPs without one | `<write dir>/maps/<name>.txt`, from `server/home/basewf/maps/` |
-| systemd unit and drop-ins | `/etc/systemd/system/warfork.service{,.d/memory.conf,.d/no-stock-maps.conf}`, `/etc/systemd/system/system.slice.d/warfork-memory.conf`, from `server/systemd/` |
+| systemd unit and drop-ins | `/etc/systemd/system/warfork.service{,.d/memory.conf,.d/no-stock-maps.conf,.d/crash-logging.conf}`, `/etc/systemd/system/system.slice.d/warfork-memory.conf`, `warfork-pcap.service`, `warfork-monitor.service`, from `server/systemd/` |
+| Crash evidence | `~/warfork/crash/<date>_<time>/` (one per crash, newest 5 kept), `~/warfork/crash/monitor/<day>.log`, `/var/log/warfork-pcap/` (root-only); see [Crash logging](#crash-logging) |
 | Stock map pak, taken off the server | `~/warfork/removed-paks/data1_21pure.pk3` (see [Maps](#maps)) |
 | Deploy history | `~/warfork/jca-deploys.log` (config deploys are the `config` lines), the `deployed` (gametype) and `deployed-config` git tags |
 | Engine source | `~/warfork/engine-src` (don't clone it again, never into `/tmp`) |
@@ -166,6 +167,42 @@ For anything needing a restart, wait until `scripts/rcon.py who` exits 0 (the sc
 Then the same files go to every node in `~/jca-data/nodes.json` (see [Multiple servers](#multiple-servers-and-the-agent)): `install/` and `home/` into the node user's home, `systemd/` with `/home/ubuntu` and `User=ubuntu` swapped for the node's own (via `/tmp` and `sudo cp`, then `daemon-reload`), deletions too. `.example` files never go to a node, and its `server-secrets.cfg` is never touched. `--dry-run` lists each node's changes (rsync `-i` lines). A node it can't reach is reported; deploy the same commit again later. Restart a node only when `scripts/rcon.py --server <id> who` says so.
 
 The env vars `JCA_CFG_INSTALL`, `JCA_CFG_HOME`, `JCA_CFG_SYSTEMD`, `JCA_CFG_SUDO` (empty = no sudo, no daemon-reload) and `JCA_DEPLOY_LOG` point it elsewhere for testing; test in a `git clone` of the repo so the real tag isn't moved.
+
+## Crash logging
+
+Since 2026-12-09 (Jazcash, after the player b1tbyt3s said "bye bye server" and the Nuremberg server segfaulted ~14s
+later, leaving only `Received signal 11`: no core, no backtrace, nothing in the logs about what they sent). On every
+box, hub and nodes alike, all from this repo (`server/install/jca-crash/`, `server/systemd/`) through
+`scripts/deploy-config.sh`. None of it is in the game's hot path.
+
+- **Backtrace and core**: `warfork.service`'s ExecStart preloads `~/warfork/server/jca-crash/jca-crash.so`
+  (`LD_PRELOAD`, through `/usr/bin/env` so steamcmd doesn't get it). The engine catches SIGSEGV/SIGBUS/SIGILL/SIGFPE/
+  SIGABRT/SIGTRAP itself (`source/unix/unix_sys.c` `InitSig`: prints `Received signal N`, returns, faults again and
+  `_exit(1)`s), so the library installs its own handler and ignores the engine's `sigaction` calls for those signals.
+  On a crash it writes `~/warfork/crash/crash-<unix time>-<pid>.txt` (signal, fault address, `rip`, backtrace,
+  `/proc/self/maps`) and lets the signal kill the process, so the kernel writes `~/warfork/crash/core`
+  (`core_pattern` is `core` on both boxes; `LimitCORE=infinity` in `crash-logging.conf`). systemd restarts it as
+  before (`Restart=on-failure`). The binaries and `libs/*.so` have debug info: `addr2line -f -C -e
+  ~/warfork/server/wf_server.x86_64 <addr>` names functions (for a `.so`, subtract its start address in the maps).
+  For the game module the maps point at `tempmodules_*/libgame_x86_64.so` in the write dir, a temporary copy.
+  For a full investigation install gdb (not on either box as of 2026-12-09) and `gdb wf_server.x86_64 core`.
+  Rebuild with `scripts/build-crash-shim.sh` and commit the `.so` with the `.c`. Tested 2026-12-09 on a throwaway
+  hub server (`kill -SEGV`: report and an 85MB core) and on a program that faults with an engine-style handler.
+- **Memory/CPU samples**: `warfork-monitor.service` (`jca-crash/monitor.sh`, nice 19, pure bash, no process per
+  sample) appends one line every 10s to `~/warfork/crash/monitor/<day>.log` (14 days kept): RSS, peak RSS, cgroup
+  memory, threads, cumulative CPU ticks (100 = one core-second), the box's UDP `RcvbufErrors`. The crashed run had
+  peaked at 1000MB (normally ~300MB) and there was no way to tell when.
+- **Packets in**: `warfork-pcap.service` runs tcpdump (nice 19, `CPUWeight=10`) on `udp and dst port 44400`, any
+  interface, into a ring of 8 x 25MB files `/var/log/warfork-pcap/in.pcap0..7` (root-only; tcpdump's AppArmor profile
+  allows `*.pcap[0-9]*` anywhere). Only what clients send, not the server's replies. **It holds rcon commands with
+  the rcon password in clear**: never copy it off the box carelessly, and treat crash folders the same.
+- **Snapshot**: `crash-logging.conf` runs `jca-crash/snapshot.sh` as root after every stop (`ExecStopPost=+`). A
+  clean stop (`SERVICE_RESULT=success`) does nothing; anything else makes `~/warfork/crash/<date>_<time>/` (mode 700):
+  the crash report and core, the packet ring (tcpdump gets SIGUSR2 first to flush its buffer), the last 6h of
+  monitor samples, 30 min of the unit's journal, the last 5000 console log lines and `info.txt`. Newest 5 kept.
+- New units: after the first deploy, `sudo systemctl enable --now warfork-pcap warfork-monitor` on each box
+  (deploy-config only installs unit files). The preload and the snapshot take effect at the next restart of
+  `warfork.service`.
 
 ## Livestream
 

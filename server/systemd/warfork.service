@@ -8,7 +8,9 @@ Type=simple
 User=ubuntu
 WorkingDirectory=/home/ubuntu/warfork/server
 ExecStartPre=/home/ubuntu/warfork/steamcmd/steamcmd.sh +@sSteamCmdForcePlatformType linux +force_install_dir /home/ubuntu/warfork/server +login anonymous +app_update 1136510 +quit
-ExecStart=/home/ubuntu/warfork/server/wf_server.x86_64 +exec server.cfg
+# jca-crash.so: backtrace + core on a crash (warfork.service.d/crash-logging.conf, docs/server.md "Crash logging").
+# Set here rather than with Environment= so steamcmd and the ExecStartPre shells don't get it.
+ExecStart=/usr/bin/env LD_PRELOAD=/home/ubuntu/warfork/server/jca-crash/jca-crash.so JCA_CRASH_DIR=/home/ubuntu/warfork/crash /home/ubuntu/warfork/server/wf_server.x86_64 +exec server.cfg
 Restart=on-failure
 RestartSec=10
 TimeoutStartSec=600
