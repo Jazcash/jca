@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-09
+- Predicted win chances are more realistic. Checked against about 8,000 past rounds, they were too confident: teams called 80% favourites only won about 75% of the time. They now come out a little closer to 50/50, which matches real results better. Each round also moves ratings slightly less, and teams are auto-balanced a little less often.
 - JazHUD: a new optional HUD that shows your health as four segments of 75HP, one per EB shot, coloured by how many more you can take: green 4, yellow 3, orange 2, red 1. It downloads automatically when you join. Type `cg_clientHUD jazhud` in the console to try it, and `cg_clientHUD 0` to go back to the default HUD. Everything else looks like the default HUD, and on other servers it is the default HUD.
 - JazHUD while spectating: the game uses a separate HUD setting for spectators, so also type `cg_specHUD jazhud` to see JazHUD when you're watching someone (`cg_specHUD 0` to go back).
 

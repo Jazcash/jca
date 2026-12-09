@@ -42,6 +42,7 @@ OpenSkill is an open alternative to Microsoft's TrueSkill. Further reading: [Ope
 - Every round is rated, however lopsided. When the favourites win, the change is small, because the result was expected; when they lose, it's big. (Until 2026-12-01 a 90%+ favourite winning changed nothing.)
 - Only rounds with at least 2 players on each team at the start (2v2, 2v3 and up) are rated. 1v1 and 1v2 rounds don't change anyone's rating.
 - Each round moves ratings at half strength, because single rounds are noisy.
+- The model's per-round noise (`beta`) is 25/4 rather than OpenSkill's usual 25/6, since 2026-12-09: checked against about 8,000 logged rounds, the old value made the predicted win chances too confident (teams called 80% favourites won about 75% of the time). `scripts/prediction-accuracy.py` reruns that check.
 - Draws count as half a win. Rounds ended by a team shuffle/rebalance are ignored.
 - Rounds that start with vamp (lifesteal) on aren't rated.
 - Rounds with any bot in them aren't rated. Players without a Steam ID aren't rated and count as average players when working out team strength.

@@ -17,7 +17,12 @@ const String HUB_RATINGS_FILE = "ratings/jca-hub.txt";
 
 const double RATING_MU = 25.0;
 const double RATING_SIGMA = RATING_MU / 3.0;
-const double RATING_BETA = RATING_MU / 6.0;    // skill gap that gives a ~76% win chance
+// Per-round performance noise: the bigger it is, the closer to 50% every prediction is
+// (and the smaller each round's rating change). It was RATING_MU / 6 (the OpenSkill default)
+// until 2026-12-09, when 7,956 logged rounds showed the predictions were overconfident
+// (favourites called at 75-90% won 5-6 points less often than that). Refitting it on those
+// rounds' own pre-round ratings put the best value at about 6.4; RATING_MU / 4 is just under.
+const double RATING_BETA = RATING_MU / 4.0;
 const double RATING_TAU = RATING_MU / 300.0;   // added uncertainty per round, stops ratings freezing
 const double RATING_KAPPA = 0.0001;            // lower bound on sigma shrink factor
 
