@@ -342,6 +342,9 @@ void GT_ThinkRules() {
             || match.getState() >= MATCH_STATE_POSTMATCH) {
             client.setHUDStat(STAT_IMAGE_BETA, 0);
         }
+
+        // tells JazHUD it's on JCA (see JAZHUD_FLAG_CS); every frame, so respawns and team changes can't lose it
+        client.setHUDStat(STAT_MESSAGE_OTHER, JAZHUD_FLAG_CS);
     }
 
     if (match.getState() >= MATCH_STATE_POSTMATCH)
