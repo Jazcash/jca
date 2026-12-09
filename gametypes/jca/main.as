@@ -20,7 +20,7 @@ const float SPAWN_HEALTH = 300.0f; // no armor, just health. Stock CA's 100hp + 
 
 // HUD flag for JazHUD (Jazcash's client HUD, huds/jazhud.hud): every client's STAT_MESSAGE_OTHER is set to this
 // configstring index every frame (GT_ThinkRules), and JazHUD draws its 300HP health bar only when
-// %MESSAGE_OTHER is exactly this number (CS_GENERAL is 3745 in the live engine, so 3752), else the stock one.
+// %MESSAGE_OTHER is exactly this number (CS_GENERAL is 3744 in the live engine, so 3751), else the stock one.
 // HUD scripts have no gametype variable, so this is how the HUD knows it's on JCA. Stock HUDs draw
 // MESSAGE_OTHER as the text of that configstring (drawStatString), so it must stay EMPTY: never write it.
 const int JAZHUD_FLAG_CS = CS_GENERAL + 7; // +0/+1 alive counts, +2..+5 the map vote, +6 replay marks
