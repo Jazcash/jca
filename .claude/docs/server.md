@@ -193,9 +193,9 @@ box, hub and nodes alike, all from this repo (`server/install/jca-crash/`, `serv
   memory, threads, cumulative CPU ticks (100 = one core-second), the box's UDP `RcvbufErrors`. The crashed run had
   peaked at 1000MB (normally ~300MB) and there was no way to tell when.
 - **Packets in**: `warfork-pcap.service` runs tcpdump (nice 19, `CPUWeight=10`) on `udp and dst port 44400`, any
-  interface, into a ring of 8 x 25MB files `/var/log/warfork-pcap/in.pcap0..7` (root-only; tcpdump's AppArmor profile
+  interface, into a ring of 8 x 25MB files `/var/log/warfork-pcap/in.pcap0..7` (root and `tcpdump` only; `-Z root` segfaults Ubuntu's tcpdump 4.99.4; tcpdump's AppArmor profile
   allows `*.pcap[0-9]*` anywhere). Only what clients send, not the server's replies. **It holds rcon commands with
-  the rcon password in clear**: never copy it off the box carelessly, and treat crash folders the same.
+  the rcon password in clear** (files owned by the `tcpdump` user, mode 600): never copy it off the box carelessly, and treat crash folders the same.
 - **Snapshot**: `crash-logging.conf` runs `jca-crash/snapshot.sh` as root after every stop (`ExecStopPost=+`). A
   clean stop (`SERVICE_RESULT=success`) does nothing; anything else makes `~/warfork/crash/<date>_<time>/` (mode 700):
   the crash report and core, the packet ring (tcpdump gets SIGUSR2 first to flush its buffer), the last 6h of
