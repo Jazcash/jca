@@ -8,6 +8,9 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
+## 2026-12-09
+- JazHUD: a new optional HUD that shows your health as four segments of 75HP, one per EB shot, coloured by how many more you can take: green 4, yellow 3, orange 2, red 1. It downloads automatically when you join. Type `cg_clientHUD jazhud` in the console to try it, and `cg_clientHUD 0` to go back to the default HUD. Everything else looks like the default HUD, and on other servers it is the default HUD.
+
 ## 2026-12-08
 - A second JCA server, in Nuremberg (Germany), for players further east. It shares skill ratings, stats, the leaderboard and the Hall of Fame with the London server, so your rating follows you whichever one you play on. Hall of Fame medals are announced on the server where they were won.
 - The servers are called JCA - EU (London) and JCA - EU (Nuremberg) in the server browser (London was JCA London).

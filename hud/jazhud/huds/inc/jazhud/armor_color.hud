@@ -1,0 +1,18 @@
+// JazHUD armour colour: same colours as the default HUD's armour icon,
+// without drawing the icon.
+if %INSTAGIB == 0
+	if %ARMOR < 100
+		setColor 0.11 0.84 0.26 1
+	endif
+	if %ARMOR >= 100
+		if %ARMOR < 125
+			setColor 1 0.96 0 1
+		endif
+	endif
+	if %ARMOR >= 125
+		setColor 1 0 0 1
+	endif
+endif
+if %INSTAGIB == 1
+	setColor 0 0.6 1 1
+endif
