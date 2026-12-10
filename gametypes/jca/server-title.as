@@ -1,5 +1,5 @@
 // Server title: keeps sv_hostname (the name in the server browser) at g_jca_hostname, with
-// " - Vamp" on the end while vamp is on. Checked every frame so it follows a passed vamp vote
+// " - Vamp", " - Anon Mode" and " - Dynamic Ammo" on the end while those are on. Checked every frame so it follows a passed vote
 // or the empty-server reset straight away; the cvar is only written when the title changes.
 //
 // The engine reads sv_hostname fresh for every server-browser query (Warfork getinfo and the
@@ -9,6 +9,9 @@
 //
 // g_jca_hostname is the base name; change it over rcon or in server.cfg instead of sv_hostname,
 // which this overwrites.
+//
+// The server browser cuts names at 63 characters (sv_oob.c: hostname[64]); the longest one,
+// "JCA - EU (Nuremberg) - Vamp - Anon Mode - Dynamic Ammo", is 54.
 
 Cvar g_jca_hostname = Cvar("g_jca_hostname", "JCA London", 0);
 Cvar serverTitleHostname("sv_hostname", "", 0);
@@ -24,7 +27,10 @@ class ServerTitle {
             title += " - Vamp";
         }
         if (anon.enabled()) {
-            title += " - Anon";
+            title += " - Anon Mode";
+        }
+        if (dynamicAmmo.enabled()) {
+            title += " - Dynamic Ammo";
         }
         return title;
     }

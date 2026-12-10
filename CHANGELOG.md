@@ -9,7 +9,8 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-10
-- New vote: `callvote dynamic_ammo 1` gives you ammo for each player on the enemy team. Per enemy: Electrobolt, Riotgun and Grenade Launcher 5, Rocket Launcher 10, Machinegun and Plasmagun 30, Lasergun 50 (Lasergun tops out at 255). So in a 2v3 the 2 players get 15 EB shots each and the 3 players get 10. `callvote dynamic_ammo 0` turns it off. Rounds are still rated.
+- New vote: `callvote dynamic_ammo 1` gives you ammo for each player on the enemy team. Per enemy: Electrobolt, Riotgun and Grenade Launcher 5, Rocket Launcher 10, Machinegun and Plasmagun 30, Lasergun 50 (Lasergun tops out at 255). So in a 2v3 the 2 players get 15 EB shots each and the 3 players get 10. `callvote dynamic_ammo 0` turns it off. Rounds are still rated. While it's on, the server's name in the server browser ends in " - Dynamic Ammo".
+- While anon mode is on, the server's name now ends in " - Anon Mode" (it was " - Anon").
 
 ## 2026-12-09
 - You can now `callvote kickban <player>` to kick someone and keep them out for 15 minutes.
