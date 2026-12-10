@@ -194,6 +194,7 @@ class cCARound {
             teamManager.roundStarted();
             statsLog.roundStarted();
             vamp.roundStarted();
+            dynamicAmmo.roundStarted(); // teams may have changed during the countdown
         }
         break;
 

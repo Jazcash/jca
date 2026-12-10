@@ -28,6 +28,9 @@ bool GT_Command(Client@ client, const String& cmdString, const String& argsStrin
         if (argsString.getToken(0) == "vamp") {
             return vamp.validate(client, argsString.getToken(1));
         }
+        if (argsString.getToken(0) == "dynamic_ammo") {
+            return dynamicAmmo.validate(client, argsString.getToken(1));
+        }
         if (argsString.getToken(0) == "anon") {
             return anon.validate(client, argsString.getToken(1));
         }
@@ -39,6 +42,8 @@ bool GT_Command(Client@ client, const String& cmdString, const String& argsStrin
     } else if (cmdString == "callvotepassed") {
         if (argsString.getToken(0) == "vamp") {
             vamp.passed(argsString.getToken(1));
+        } else if (argsString.getToken(0) == "dynamic_ammo") {
+            dynamicAmmo.passed(argsString.getToken(1));
         } else if (argsString.getToken(0) == "anon") {
             anon.passed(argsString.getToken(1));
         } else if (argsString.getToken(0) == "map") {
@@ -175,6 +180,7 @@ void GT_ScoreEvent(Client@ client, const String& score_event, const String& args
             if (score_event == "disconnect") {
                 vamp.clientLeft(client);
                 anon.clientLeft(client);
+                dynamicAmmo.clientLeft(client);
             }
         }
     } else if (score_event == "rebalance" || score_event == "shuffle") {
@@ -249,7 +255,10 @@ void GT_PlayerRespawn(Entity@ ent, int old_team, int new_team) {
             if ((item.type & IT_AMMO) != 0) {
                 token = ammoCounts.getToken(item.tag - AMMO_GUNBLADE);
 
-                if (token.len() > 0) {
+                int dynamicCount = dynamicAmmo.ammoFor(ent, item.tag); // -1 unless dynamic_ammo is on
+                if (dynamicCount >= 0) {
+                    ent.client.inventorySetCount(item.tag, dynamicCount);
+                } else if (token.len() > 0) {
                     ent.client.inventorySetCount(item.tag, token.toInt());
                 }
             }
@@ -474,6 +483,8 @@ void GT_InitGametype() {
         "Hide names: 0 off, 1 names blank (Skill hidden), 2 revealed on death, 3 revealed at round end. Rounds are still rated");
     // replaces the engine's map callvote (it keeps the engine's map list for the callvote menu), so the
     // script knows a map vote from a nextmap one: see map-vote.as
+    G_RegisterCallvote("dynamic_ammo", "<0-1>", "integer",
+        "Ammo scales with the enemy team: per enemy, EB/RG/GL 5, RL 10, MG/PG 30, LG 50 (0 = off)");
     G_RegisterCallvote("map", "<name>", "option", "Changes map");
     G_RegisterCallvote("vamp", "<0-100>", "integer",
         "Lifesteal: heal this % of the damage you deal to enemies, up to 500 HP (0 = off). Rounds with vamp on aren't rated");

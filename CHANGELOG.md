@@ -8,6 +8,9 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
+## 2026-12-10
+- New vote: `callvote dynamic_ammo 1` gives you ammo for each player on the enemy team. Per enemy: Electrobolt, Riotgun and Grenade Launcher 5, Rocket Launcher 10, Machinegun and Plasmagun 30, Lasergun 50 (Lasergun tops out at 255). So in a 2v3 the 2 players get 15 EB shots each and the 3 players get 10. `callvote dynamic_ammo 0` turns it off. Rounds are still rated.
+
 ## 2026-12-09
 - You can now `callvote kickban <player>` to kick someone and keep them out for 15 minutes.
 - Predicted win chances are more realistic. Checked against about 8,000 past rounds, they were too confident: teams called 80% favourites only won about 75% of the time. They now come out a little closer to 50/50, which matches real results better. Each round also moves ratings slightly less, and teams are auto-balanced a little less often.
