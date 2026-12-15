@@ -9,8 +9,8 @@
 // spectator counts only if they voted (or, rarely, if their input reached the server in
 // the one frame since the last write; the next check, a second later, fixes that).
 //
-// lastActivity is otherwise only used to move idle team players to spectator, which never
-// applies to spectators, and the real value is restored as soon as they join a team.
+// lastActivity is otherwise only used by the AFK check at Fight! (afk.as), which only looks
+// at team players, and the real value is restored as soon as they join a team.
 
 Cvar g_inactivity_maxtime = Cvar("g_inactivity_maxtime", "", 0); // engine cvar, set in jca.cfg
 

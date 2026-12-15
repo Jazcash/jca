@@ -455,7 +455,7 @@ void GT_InitGametype() {
             + "set g_teams_allow_uneven \"0\"\n"
             + "set g_countdown_time \"3\"\n"
             + "set g_maxtimeouts \"0\" // 0 = timeout command disabled (callvote timeout is off in server.cfg)\n"
-            + "set g_inactivity_maxtime \"30\" // seconds idle mid-round before being moved to spectator (engine minimum 15)\n"
+            + "set g_inactivity_maxtime \"30\" // callvotes ignore non-voters idle this long (engine minimum 15); AFK players are removed at Fight! instead (afk.as)\n"
             + "set g_antilag_maxtimedelta \"250\" // max ms of lag compensation rewind (default 200)\n"
             + "\n// gametype settings\n"
             + "set g_jca_autoteam \"" + g_jca_autoteam.integer + "\" // 1 = teams picked by skill, no team choice\n"
@@ -508,7 +508,7 @@ void GT_InitGametype() {
     gametype.canForceModels = true;
     gametype.canShowMinimap = false;
     gametype.teamOnlyMinimap = true;
-    gametype.removeInactivePlayers = true;
+    gametype.removeInactivePlayers = false; // the AFK check at Fight! replaces it (afk.as)
 
     gametype.mmCompatible = true;
 	

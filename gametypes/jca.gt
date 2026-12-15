@@ -17,6 +17,7 @@ jca/assists.as;
 jca/mvp.as;
 jca/stats-carry.as;
 jca/join-rules.as;
+jca/afk.as;
 jca/telefrag-revive.as;
 jca/vote-filter.as;
 jca/teams.as;

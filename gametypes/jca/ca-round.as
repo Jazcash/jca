@@ -147,9 +147,9 @@ class cCARound {
 
             // respawn everyone and disable shooting
             gametype.shootingDisabled = true;
-            gametype.removeInactivePlayers = false;
 
             telefragRevive.reset();
+            afkCheck.roundCountdown(); // before the respawns: activity from here on counts
             this.setupSpawnPoints();
 	
             this.alpha_oneVS = 0;
@@ -182,7 +182,7 @@ class cCARound {
 
         case CA_ROUNDSTATE_ROUND: {
             gametype.shootingDisabled = false;
-            gametype.removeInactivePlayers = true;
+            afkCheck.roundStarted(); // before anything reads the teams, ratings above all
             this.countDown = 0;
             this.roundStateEndTime = 0;
             int soundIndex = G_SoundIndex("sounds/announcer/countdown/fight0" + (1 + (rand() & 1)));
