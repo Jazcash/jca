@@ -52,8 +52,7 @@ class AfkCheck {
             Client@ client = @idle[i];
             client.team = TEAM_SPECTATOR;
             client.respawn(true);
-            client.printMessage(S_COLOR_YELLOW + "You were moved to spectator for not moving during the countdown. Type "
-                + S_COLOR_WHITE + "join" + S_COLOR_YELLOW + " to play again.\n");
+            client.printMessage(S_COLOR_YELLOW + "You were moved to spectator for not moving during the countdown.\n");
             G_PrintMsg(null, displayName(client) + S_COLOR_YELLOW + " was moved to spectator for being AFK\n");
         }
 

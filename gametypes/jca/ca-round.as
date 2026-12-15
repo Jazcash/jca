@@ -191,6 +191,7 @@ class cCARound {
             spawnGhosting.roundStarted();
 
             ratings.roundStarted();
+            ratings.announceWinChance(); // teams are final now (moves were printed at the countdown)
             teamManager.roundStarted();
             statsLog.roundStarted();
             vamp.roundStarted();

@@ -272,25 +272,16 @@ class RatingSystem {
     }
 
     // Moves clients[i] to alpha if bit i of mask is set, else to beta, and prints
-    // reason + action + the resulting win chance, e.g. "Teams are uneven (A 92% favoured).
-    // Swapping X with Y to balance. (now B 55% favoured)" (nothing if reason is set and
-    // nobody moved). Returns how many moved.
+    // reason + action, e.g. "Teams are uneven. Swapping X with Y to balance." (nothing if
+    // reason is set and nobody moved). No win chance: that's printed at Fight!, once the
+    // teams are final (announceWinChance). Returns how many moved.
     int applySplit(array<Client@>@ clients, array<double>@ mus, uint mask, bool beforeRespawn, const String &in reason,
         const String &in action) {
         uint n = clients.length();
         uint bestMask = mask;
         int moved = 0;
-        double muAlpha = 0, muBeta = 0, sigmaSqAlpha = 0, sigmaSqBeta = 0;
         for (uint i = 0; i < n; i++) {
             int newTeam = ((bestMask & (uint(1) << i)) != 0) ? TEAM_ALPHA : TEAM_BETA;
-            if (newTeam == TEAM_ALPHA) {
-                muAlpha += mus[i];
-                sigmaSqAlpha += this.sigmaSqOf(clients[i]);
-            } else {
-                muBeta += mus[i];
-                sigmaSqBeta += this.sigmaSqOf(clients[i]);
-            }
-
             if (clients[i].team != newTeam) {
                 moved++;
                 clients[i].team = newTeam;
@@ -311,19 +302,8 @@ class RatingSystem {
             return 0;
         }
 
-        double pAlpha = this.winChance(muAlpha, sigmaSqAlpha, muBeta, sigmaSqBeta);
-        G_PrintMsg(null, reason + action + "(now " + this.favouredText(pAlpha) + S_COLOR_WHITE + ")\n");
+        G_PrintMsg(null, reason + action + "\n");
         return moved;
-    }
-
-    // "<team> 55% favoured" (team name and % coloured), or "evenly matched" at 50%.
-    String favouredText(double pAlpha) {
-        int favoured = (pAlpha >= 0.5) ? TEAM_ALPHA : TEAM_BETA;
-        int percent = rint(100.0 * ((favoured == TEAM_ALPHA) ? pAlpha : 1.0 - pAlpha));
-        if (percent <= 50) {
-            return "evenly matched";
-        }
-        return G_GetTeam(favoured).name + S_COLOR_WHITE + " " + S_COLOR_YELLOW + percent + "%" + S_COLOR_WHITE + " favoured";
     }
 
     // "A", "A and B", "A, B and C" from display names.
@@ -923,43 +903,54 @@ class RatingSystem {
         return abs(this.winChance(muA, sA, muB, sB) - 0.5) * 200.0;
     }
 
-    // Called at the start of each round's countdown, before everyone is respawned:
-    // if the predicted win chances are more than g_jca_autobalance points apart, moves
-    // newcomers to even them out (balanceNewcomers), otherwise prints the predicted win
-    // chance of the stronger team.
+    // Called at the start of each round's countdown, before everyone is respawned: if the
+    // predicted win chances are more than g_jca_autobalance points apart, moves newcomers
+    // to even them out (balanceNewcomers). Only the moves are printed here; the win chance
+    // waits for Fight! (announceWinChance), because teams can still change until then
+    // (AFK check, joins, leaves) and that's when they're locked in for the rating.
     void roundCountdown() {
         double pAlpha = this.currentWinChance();
         if (pAlpha < 0) {
             return;
         }
 
-        int favoured = (pAlpha >= 0.5) ? TEAM_ALPHA : TEAM_BETA;
-        int percent = rint(100.0 * ((favoured == TEAM_ALPHA) ? pAlpha : 1.0 - pAlpha));
         int threshold = g_jca_autobalance.integer;
-        if (threshold > 0 && percent - (100 - percent) > threshold) {
-            String reason = "Teams are uneven (" + G_GetTeam(favoured).name + S_COLOR_WHITE + " "
-                + S_COLOR_YELLOW + percent + "%" + S_COLOR_WHITE + " favoured). ";
-            if (this.balanceNewcomers(reason) > 0) {
-                return;
-            }
-            // In a 1v1 a rebalance can't change anything, so don't suggest it.
-            if (G_GetTeam(TEAM_ALPHA).numPlayers <= 1 && G_GetTeam(TEAM_BETA).numPlayers <= 1) {
-                G_PrintMsg(null, G_GetTeam(favoured).name + S_COLOR_WHITE + " is " + S_COLOR_YELLOW + percent + "%"
-                    + S_COLOR_WHITE + " favoured\n");
-            } else {
-                G_PrintMsg(null, G_GetTeam(favoured).name + S_COLOR_WHITE + " is " + S_COLOR_YELLOW + percent + "%"
-                    + S_COLOR_WHITE + " favoured. Type " + S_COLOR_YELLOW + "callvote rebalance" + S_COLOR_WHITE
-                    + " to rebalance the teams.\n");
-            }
+        if (threshold > 0 && this.gapPoints(pAlpha) > threshold) {
+            this.balanceNewcomers("Teams are uneven. ");
+        }
+    }
+
+    // Distance between the two teams' win chances in points (0-100).
+    int gapPoints(double pAlpha) {
+        int percent = rint(100.0 * ((pAlpha >= 0.5) ? pAlpha : 1.0 - pAlpha));
+        return percent - (100 - percent);
+    }
+
+    // Called at Fight!, after the AFK check and RatingSystem.roundStarted (so the teams and
+    // ratings are the ones the round is rated with): prints the stronger team's predicted
+    // win chance, plus a callvote rebalance hint if the gap is still over g_jca_autobalance.
+    void announceWinChance() {
+        double pAlpha = this.currentWinChance();
+        if (pAlpha < 0) {
             return;
         }
 
-        if (percent <= 50) {
+        if (this.gapPoints(pAlpha) <= 0) {
             G_PrintMsg(null, "Teams are evenly matched\n");
-        } else {
-            G_PrintMsg(null, G_GetTeam(favoured).name + S_COLOR_WHITE + " is " + S_COLOR_YELLOW + percent + "%"
-                + S_COLOR_WHITE + " favoured\n");
+            return;
         }
+
+        int favoured = (pAlpha >= 0.5) ? TEAM_ALPHA : TEAM_BETA;
+        int percent = rint(100.0 * ((favoured == TEAM_ALPHA) ? pAlpha : 1.0 - pAlpha));
+        String msg = G_GetTeam(favoured).name + S_COLOR_WHITE + " is " + S_COLOR_YELLOW + percent + "%"
+            + S_COLOR_WHITE + " favoured";
+        int threshold = g_jca_autobalance.integer;
+        // In a 1v1 a rebalance can't change anything, so don't suggest it.
+        if (threshold > 0 && this.gapPoints(pAlpha) > threshold
+            && (G_GetTeam(TEAM_ALPHA).numPlayers > 1 || G_GetTeam(TEAM_BETA).numPlayers > 1)) {
+            msg += ". Type " + S_COLOR_YELLOW + "callvote rebalance" + S_COLOR_WHITE + " to rebalance the teams.";
+        }
+        G_PrintMsg(null, msg + "\n");
     }
 
     // Scoreboard text for a player's rating.
