@@ -49,7 +49,7 @@ OpenSkill is an open alternative to Microsoft's TrueSkill. Further reading: [Ope
 - Rounds with any bot in them aren't rated. Players without a Steam ID aren't rated and count as average players when working out team strength.
 - The scoreboard shows the conservative estimate `mu - 3*sigma`, shifted so new players show 0 and scaled by 4. An established average player sits around 80 and only very weak players go negative.
 - `callvote rebalance` splits the players into the two teams with the closest total `mu` (team sizes differ by at most one), moving as few players as possible (nobody moves unless the split gets closer), and prints the predicted win chance. `callvote shuffle` is unchanged.
-- Players see their new rating and the change in the console after each round, the change to one decimal place (e.g. `Skill: 71 (+0.3)`), so small moves don't show as +0.
+- Players see their new rating and the change in the console after each round, the change to two decimal places (e.g. `Skill: 71 (+0.03)`), so small moves don't show as +0.
 - Ratings are saved after every rated round to `ratings/jca.txt` in the server's write directory (e.g. `~/.local/share/warfork-2.1/basewf/`), one line per player: `<steam_id> <mu> <sigma> <rounds> <name>`.
 - Ratings are shared between JCA servers: jazcash.com sends every server each player's latest rating (`ratings/jca-hub.txt`, same format), and a server takes a player's line from it whenever it has more rated rounds than its own, at every map load and round start. A player can only be on one server at a time, so the one with more rounds always has the newer rating.
 

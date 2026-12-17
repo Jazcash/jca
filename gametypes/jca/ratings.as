@@ -132,14 +132,16 @@ class RatingSystem {
     }
 
     // A rating change as "+0.3" / "-1.2" (always signed, one decimal place).
+    // Two decimal places (0.01): expected wins move ratings by only a few hundredths, which read +0.0 at one decimal.
     String formatChange(double change) {
-        int tenths = rint(change * 10.0);
+        int hundredths = rint(change * 100.0);
         String sign = "+";
-        if (tenths < 0) {
+        if (hundredths < 0) {
             sign = "-";
-            tenths = -tenths;
+            hundredths = -hundredths;
         }
-        return sign + (tenths / 10) + "." + (tenths % 10);
+        int frac = hundredths % 100;
+        return sign + (hundredths / 100) + "." + (frac < 10 ? "0" : "") + frac;
     }
 
     // Best skill estimate for a client; unrated clients count as average.
@@ -639,8 +641,8 @@ class RatingSystem {
             r.sigma = sqrt(sigmaSq * shrink);
             r.rounds++;
 
-            // The change is shown to one decimal place, from the unrounded values, so a small move
-            // reads "+0.3" rather than "+0" (or a misleading "+1" when it just crosses a .5).
+            // The change is shown to two decimal places, from the unrounded values, so a small move
+            // reads "+0.03" rather than "+0" (or a misleading "+1" when it just crosses a .5).
             double change = this.exactDisplayValue(r) - before;
             if (@p.client != null && this.steamIdOf(p.client) == r.steamId) {
                 G_PrintMsg(p.client.getEnt(), "Skill: " + this.displayValue(r) + " (" + this.formatChange(change) + ")\n");

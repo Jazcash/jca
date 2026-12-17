@@ -8,6 +8,9 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
+## 2026-12-17
+- Skill changes now show to two decimal places (`Skill: 98 (+0.03)` in the console, and on the round and game pages). A heavy favourite winning only moves ratings by a few hundredths, which used to show as `+0.0`.
+
 ## 2026-12-15
 - AFK players are now caught before the round starts instead of after 30 seconds: if you don't move, look around or press anything between spawning and "Fight!", you're moved to spectator just before the round begins. That way an AFK player no longer counts towards their team's skill (and win chance) for a round they aren't playing. The old 30-second mid-round check is gone.
 - The predicted win chance ("Alpha is 60% favoured") now shows just before "Fight!", once the teams for the round are final, instead of when the countdown starts. If players are moved to balance the teams, chat still says who moved when the countdown starts.
