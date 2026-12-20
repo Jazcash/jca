@@ -8,6 +8,10 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
+## 2026-12-20
+- A third JCA server: JCA - EU (Nuremberg 2). Like the others, it shares skill ratings, stats, the leaderboard and the Hall of Fame, and it has its own tab on the [Live page](/jca/live).
+- [Leaderboard](/jca/leaderboard): players on the same rounded skill are now listed in their exact skill order. Before, a tie could show them the wrong way round, so the up/down arrows next to them looked wrong.
+
 ## 2026-12-17
 - Skill changes now show to two decimal places (`Skill: 98 (+0.03)` in the console, and on the round and game pages). A heavy favourite winning only moves ratings by a few hundredths, which used to show as `+0.0`.
 
@@ -16,6 +20,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 - The predicted win chance ("Alpha is 60% favoured") now shows just before "Fight!", once the teams for the round are final, instead of when the countdown starts. If players are moved to balance the teams, chat still says who moved when the countdown starts.
 
 ## 2026-12-10
+- The [Donate page](/jca/donate) now shows the messages donors leave with their Ko-fi donations (unless the donation is private).
 - New vote: `callvote dynamic_ammo 1` gives you ammo for each player on the enemy team. Per enemy: Electrobolt, Riotgun and Grenade Launcher 5, Rocket Launcher 10, Machinegun and Plasmagun 30, Lasergun 50 (Lasergun tops out at 255). So in a 2v3 the 2 players get 15 EB shots each and the 3 players get 10. `callvote dynamic_ammo 0` turns it off. Rounds are still rated. While it's on, the server's name in the server browser ends in " - Dynamic Ammo".
 - While anon mode is on, the server's name now ends in " - Anon Mode" (it was " - Anon").
 
