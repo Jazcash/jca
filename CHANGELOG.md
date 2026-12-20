@@ -9,7 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-20
-- A third JCA server: JCA - EU (Nuremberg 2). Like the others, it shares skill ratings, stats, the leaderboard and the Hall of Fame, and it has its own tab on the [Live page](/jca/live).
+- A new server, JCA - EU (Nuremberg 2), is on trial. It's in the same city as JCA - EU (Nuremberg) but with a different host (Hetzner rather than netcup). If it plays better, it will take over and the original Nuremberg server will be shut down. Like the others, it shares skill ratings, stats, the leaderboard and the Hall of Fame, and it has its own tab on the [Live page](/jca/live).
 - [Leaderboard](/jca/leaderboard): players on the same rounded skill are now listed in their exact skill order. Before, a tie could show them the wrong way round, so the up/down arrows next to them looked wrong.
 
 ## 2026-12-17
