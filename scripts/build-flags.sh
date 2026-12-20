@@ -3,7 +3,7 @@
 # Needs node and network access for npm. Deploy the result with scripts/deploy.sh.
 set -euo pipefail
 
-PAK_NAME=jca_flags_v2.pk3
+PAK_NAME=jca_flags_v3.pk3
 repo="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/jca-flags.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
@@ -12,6 +12,7 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/pak/gfx/flags"
 NODE_PATH="$tmp/node_modules" node "$repo/scripts/build-flags.cjs" "$tmp/node_modules/flag-icons/flags/4x3" "$tmp/pak"
 cp "$tmp/node_modules/flag-icons/LICENSE" "$tmp/pak/gfx/flags/LICENSE.txt"
+echo "probe for flags.as (FLAGS_PROBE)" > "$tmp/pak/gfx/flags/${PAK_NAME%.pk3}.txt"
 
 # a pk3 is a zip; python's zipfile so there's no dependency on the zip tool
 python3 - "$tmp/pak" "$repo/assets/$PAK_NAME" <<'PY'

@@ -385,6 +385,14 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   with CVAR_READONLY resets an existing cvar to the default, which hid the flag in the first try). Any other stat or
   value that carries a configstring index from a 2.15 server needs the same. Previous client files:
   `~/warfork-web/backup-client-20261205-hudcs`.
+- JazHUD (2026-12-17, Jazcash): the browser view uses JazHUD for players and spectators (`cg_clientHUD` and
+  `cg_specHUD jazhud_web` in `web/autoexec.cfg`). `web/stage.sh` unpacks the newest `jca_jazhud_v*.pk3` from
+  `~/warfork/server/basewf` into the boot data, with `huds/jazhud.hud` renamed `jazhud_web.hud` and its
+  `MESSAGE_OTHER` check changed from 3751 to 3752: the remap above moves the JCA flag up one in this cgame. The
+  remap must stay, because 3751 in this build's numbering is the replay marks configstring (`CS_GENERAL + 6`),
+  which the stock team message would draw. Stage fails if the HUD's check changes. After a new JazHUD version, re-run
+  `web/stage.sh --no-bundles && web/install.sh` (no engine rebuild). Previous client files:
+  `~/warfork-web/backup-client-20261217-jazhud`.
 - Every web client reaches the relay from one address (the bridge), so the relay tells them apart by qport.
   The browser build picks it at random (net_chan.c); with the engine's clock-based value they were all 0 and a
   second viewer took over the first one's connection (the page hung on "Connecting to the server").

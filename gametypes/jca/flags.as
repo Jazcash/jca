@@ -6,7 +6,7 @@
 // player joins: the site picks up the join line from the stats event log. Lines are
 // "<steam_id> <cc>", where cc is a lowercase ISO 3166-1 alpha-2 code.
 //
-// The images are gfx/flags/<cc>.png in assets/jca_flags_v2.pk3 (scripts/build-flags.sh). precache()
+// The images are gfx/flags/<cc>.png in assets/jca_flags_v3.pk3 (scripts/build-flags.sh). precache()
 // puts that pak on the pure list at map load with G_PureFile, the way a map's own pak gets there, so
 // clients download it on connect. The pak's name deliberately has no "pure" suffix: that would make it
 // pure for as long as the file exists, and only a server restart would take it off the list again.
@@ -18,7 +18,11 @@
 const String FLAGS_FILE = "stats/jca-countries.txt";
 const uint FLAGS_POLL_MS = 5000;
 
-const String FLAGS_PROBE = "gfx/flags/gb.png"; // any file in the pak
+// a file only in the current pak. v3 (2026-12-10) moved the flag up its square so it fits the live
+// client's fixed 32px rows at 1440p (build-flags.cjs). Until a restart loads v3, the server only has
+// v2, and v2 has no probe file, so precache() falls back to pure-listing it through one of its flags.
+const String FLAGS_PROBE = "gfx/flags/jca_flags_v3.txt";
+const String FLAGS_PROBE_OLD = "gfx/flags/gb.png";
 
 class CountryFlags {
     uint lastPoll = 0;
@@ -30,6 +34,8 @@ class CountryFlags {
     void precache() {
         if (G_FileExists(FLAGS_PROBE)) {
             G_PureFile(FLAGS_PROBE);
+        } else if (G_FileExists(FLAGS_PROBE_OLD)) {
+            G_PureFile(FLAGS_PROBE_OLD);
         }
     }
 
