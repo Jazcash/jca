@@ -9,6 +9,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
 ## 2026-12-22
+- Dust 2 is in the map rotation as `oxodm1_spawnfix`. Teams now start at the CT and T spawns from Counter-Strike, with room for 8v8, instead of at random spots around the map.
 - First Rebirth is back in the map rotation as `firstrebirth_visfix`, a fixed version that should stop players turning invisible in midair, mostly in the middle of the map. It's a new download the first time you play it.
 
 ## 2026-12-20
