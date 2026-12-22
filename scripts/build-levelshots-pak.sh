@@ -29,9 +29,11 @@
 #   pak with the new images into this same layout, so this script isn't needed for that.
 # v3 (2026-12-06): v2's 86 images moved to gfx/jca_levelshots/ (built from the v2 pak by this script).
 #   The skill on Jazcash's PC still writes levelshots/<map>.jpg: run its pak through this script.
+# v4 (2026-12-22): v3 with firstrebirth and oxodm1 renamed to firstrebirth_visfix and oxodm1_spawnfix, the
+#   fixed maps that replaced them. 86 images.
 set -euo pipefail
 
-VERSION=3
+VERSION=4
 PAK_NAME=jca_levelshots_v$VERSION.pk3
 src="${1:?usage: $0 <dir of <map>.jpg files | levelshots .pk3>}"
 repo="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"

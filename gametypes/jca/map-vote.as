@@ -56,10 +56,10 @@ const String MAPVOTE_PAGE_PREV = "jca_mapvote_v7";
 // (gfx/ui/unknownmap, the Warfork logo) as shader "levelshots/<map>", the same name <img src="/levelshots/<map>.jpg">
 // asks for, so the vote showed the logo or nothing for maps the player had seen in those menus
 const String LEVELSHOTS_DIR = "gfx/jca_levelshots/"; // DIR in scripts/build-levelshots-pak.sh, and the page
-const String LEVELSHOTS_PROBE = LEVELSHOTS_DIR + "jca_levelshots_v3.txt"; // only in the levelshots pak, VERSION in scripts/build-levelshots-pak.sh
-// the previous version (old layout, for MAPVOTE_PAGE_PREV), pure-listed instead while the server hasn't
+const String LEVELSHOTS_PROBE = LEVELSHOTS_DIR + "jca_levelshots_v4.txt"; // only in the levelshots pak, VERSION in scripts/build-levelshots-pak.sh
+// the previous version, pure-listed instead while the server hasn't
 // loaded the new pak yet, so a deploy before that restart doesn't leave the vote without pictures
-const String LEVELSHOTS_PROBE_PREV = "levelshots/jca_levelshots_v1.txt";
+const String LEVELSHOTS_PROBE_PREV = LEVELSHOTS_DIR + "jca_levelshots_v3.txt";
 // only in the levelshot shaders pak (ui/shaders/zz_jca_levelshots.shader: overrides map paks that define their
 // own "levelshots/<map>" shader, which hides our picture, e.g. 50u1ca1), VERSION in scripts/build-levelshot-shaders-pak.sh
 const String LEVELSHOT_SHADERS_PROBE = "levelshots/jca_lsshaders_v1.txt";
