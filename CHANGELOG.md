@@ -11,6 +11,7 @@ Markdown: only `backticks` (commands) and [text](url) links are rendered.
 ## 2026-12-22
 - Dust 2 is in the map rotation as `oxodm1_spawnfix`. Teams now start at the CT and T spawns from Counter-Strike, with room for 8v8, instead of at random spots around the map.
 - First Rebirth is back in the map rotation as `firstrebirth_visfix`, a fixed version that should stop players turning invisible in midair, mostly in the middle of the map. It's a new download the first time you play it.
+- [Live page](/jca/live) and replays: spectators' names (and the join queue's) now link to their player pages, like the players' names on the scoreboard.
 
 ## 2026-12-20
 - A new server, JCA - EU (Nuremberg 2), is on trial. It's in the same city as JCA - EU (Nuremberg) but with a different host (Hetzner rather than netcup). If it plays better, it will take over and the original Nuremberg server will be shut down. Like the others, it shares skill ratings, stats, the leaderboard and the Hall of Fame, and it has its own tab on the [Live page](/jca/live).
