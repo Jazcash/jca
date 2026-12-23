@@ -8,6 +8,9 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
+## 2026-12-23
+- Jazbot, a neural-network bot, now plays you while you wait for others. Join a team when nobody else is playing and it joins the other side a few seconds later. It leaves as soon as a second player joins, who takes over its side and its score. It knows 8 maps so far: wfca1, wca3, cwM1, cwM2, cwL4, sandboxb5, ourpackagebeta3 and phca2xl. It can see through walls and doesn't have a human's reaction delay. Rounds against it don't count for skill ratings or stats.
+
 ## 2026-12-22
 - Dust 2 is in the map rotation as `oxodm1_spawnfix`. Teams now start at the CT and T spawns from Counter-Strike, with room for 8v8, instead of at random spots around the map.
 - First Rebirth is back in the map rotation as `firstrebirth_visfix`, a fixed version that should stop players turning invisible in midair, mostly in the middle of the map. It's a new download the first time you play it.

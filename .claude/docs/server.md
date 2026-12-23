@@ -34,7 +34,7 @@ Ports: game UDP 44400 (IPv4 and IPv6), HTTP downloads `sv_http_port` 44444/tcp. 
 
 ## The service
 
-systemd unit `warfork.service` (`systemctl cat warfork`): runs as `ubuntu` in `~/warfork/server`, `ExecStartPre` updates the game through steamcmd (so every start can pull an engine update), `ExecStart=wf_server.x86_64 +exec server.cfg`, `Restart=on-failure`.
+systemd unit `warfork.service` (`systemctl cat warfork`): runs as `ubuntu` in `~/warfork/server`, `ExecStartPre` updates the game through steamcmd (so every start can pull an engine update), `ExecStart=/bin/sh jca-server/start.sh +exec server.cfg` (see [Our server build and Jazbot](#our-server-build-and-jazbot)), `Restart=on-failure`.
 
 - Status: `systemctl status warfork`, `journalctl -u warfork -n 100`. The system journal is capped at 500 MB
   (`/etc/systemd/journald.conf.d/size.conf`, 2026-12-03; it was 3.9 GB): the oldest messages go first, so recent ones are always kept.
@@ -43,6 +43,25 @@ systemd unit `warfork.service` (`systemctl cat warfork`): runs as `ubuntu` in `~
 - Restart later, when it's empty: `scripts/restart-when-empty.sh [--server <id>] --install [--move-pak <name.pk3>]...` (`--server` for another node: it checks `rcon.py --server <id> who` and stops/starts that node over SSH, with its own cron line `# jca-restart-when-empty-<id>`, state and log) adds a one-shot cron job (crontab of `ubuntu`, marked `# jca-restart-when-empty`) that checks `rcon.py who` every minute and, after 2 OK checks in a row, stops the server, moves the named paks to `~/warfork/removed-paks/`, starts it, checks port 44444 bound on IPv4 and IPv6 (one more stop/start if not, see below), then removes its own cron line. It gives up after 72h. `--status` shows the job and the log (`~/.local/state/jca-restart-when-empty/log`), `--cancel` removes it. Use it instead of keeping an agent session open polling for an empty server (Jazcash's request, 2026-11-30: a session waiting burns tokens). Background `sleep` loops in agent sessions also got killed after one iteration that day.
 - Snapshot rate: `sv_pps` can only be set on the command line, i.e. in ExecStart (`+set sv_pps ...`). It's unset, so the engine default of 20 applies (40 was tried and reverted while checking whether it hurt players' connections).
 - Memory: the VPS (OVH "VPS Le-4": 4 vCPU, 3.8GB RAM usable, 80GB disk, 1Gbit/s; upgraded on 2026-11-28 from Le-2: 2 vCPU, 1.9GB, 40GB, 500Mbit/s, partly because of the swapping below) also builds jazcash.com and runs the Claude Code sessions. The upgrade was a reboot with the IP, data and services unchanged; cloud-init grew the root partition to the new disk by itself at boot. The game server has priority over everything else on the box (Jazcash, 2026-12-04). The drop-in `/etc/systemd/system/warfork.service.d/memory.conf` gives it `MemoryMin=500M` (a hard guarantee: the kernel never reclaims or swaps that much of it, whatever else needs memory), `MemorySwapMax=0`, `OOMScoreAdjust=-1000` (never OOM-killed), `CPUWeight=1000` and `Nice=-5`; `system.slice.d/warfork-memory.conf` gives `system.slice` the same `MemoryMin` (protection only reaches a cgroup through protected parents) and `CPUWeight=400` over `user.slice`, where Claude sessions and their dev servers run. Before 2026-12-04 it was only `MemoryLow=350M` (also set on `system.slice` with `systemctl set-property`, in `/etc/systemd/system.control/system.slice.d/50-MemoryLow.conf`, which overrides `/etc/systemd/system` drop-ins, so it was deleted), `MemorySwapMax=0` and `OOMScoreAdjust=-900`. `MemoryLow` alone didn't stop it being swapped: on 2026-11-28 over half the server was in swap (the kernel breaches `MemoryLow` when nothing else is reclaimable, see `memory.events` `low` in `/sys/fs/cgroup/system.slice/warfork.service/`; it had counted 35k breaches by 2026-12-04), giving ~1 major page fault/s and 196k UDP `RcvbufErrors` in `/proc/net/snmp` (packets dropped while the server stalled), which players felt as lag. Check `grep VmSwap /proc/$(pgrep -f 'wf_server.*server.cfg')/status` is 0 and the UDP `RcvbufErrors` counter if lag is reported again. The cgroup settings apply live on `daemon-reload`; `Nice` only at the next start (or `sudo renice -n -5 -p <pid>`), and `OOMScoreAdjust` likewise (or write `/proc/<pid>/oom_score_adj`). Its peak is ~300MB. Idle Claude Code sessions use 75-270MB each; archive them before heavy work. Dev servers are the other big user (a `nuxi dev` grows to 0.8-1.4GB): on 2026-12-04 two forgotten ones held 2.2GB and pushed the site and the web relay into swap. `scripts/dev-servers.sh` lists them (with the Claude session that started each, found through `CLAUDE_CODE_SESSION_ID` in the process environment, and how long since that session's transcript in `~/.claude/projects/` changed) and `stop <pid>` stops one; the crontab runs `dev-servers.sh reap` every 10 minutes (installed with `--install`), which stops those whose session has been inactive over an hour and all but the most recently used website and game one, logging to `~/warfork/dev-servers.log`. Live services (anything in a `system.slice/*.service` cgroup) are never touched.
+
+## Our server build and Jazbot
+
+Since 2026-12-23 (Jazcash). **Jazbot** is Jazcash's neural-network bot. It plays whoever waits alone on a server and leaves when a second
+human joins a team. Its name in game is its version ("Jazbot 1.0"). It's made in the `warfork-bot` repo on Jazcash's PC, whose
+`server/jca/README.md` has everything about it; releases are deployed from there (`server/jca/deploy_bot.sh <version>`).
+
+- The bot and its watcher run on `nbg` (62.83.178.14): `jazbot.service`, `~/jazbot/` (`current` -> `releases/<version>`, `config.json` lists the
+  servers), key in `/etc/jazbot.env` (root only). Lowest CPU priority, 1.8GB memory cap. Per bot playing: ~1/3 core, ~400MB. Off switch:
+  `sudo systemctl disable --now jazbot` (a bot that's playing leaves properly). Log: `journalctl -u jazbot`.
+- It isn't an engine bot: it connects like a player but has no Steam account. The stock server kicks those, so `warfork.service` starts
+  `~/warfork/server/jca-server/start.sh`, which runs **our build** (`jca-server/wf_server.x86_64`: Warfork 2.15 at commit 82128e31 plus a login
+  exception for our bot). It needs both the secret `sv_botauth_key` and an address in `sv_botauth_ips`, both in `server-secrets.cfg`.
+- steamcmd still updates the stock server at every start. If its sha256 is no longer the one in `start.sh`, start.sh runs the stock one:
+  everything works except that the bot can't join. `journalctl -u warfork | grep jca-server` says which build runs. Then rebuild
+  ours from the new source (warfork-bot repo) and update the hash. To force stock: remove `jca-server/wf_server.x86_64` and restart.
+- Our build marks the bot with the userinfo key `jcabot` (stripped from everyone else); the gametype reads it in `isHouseBot()` (utils.as):
+  its rounds aren't recorded, and joiners are placed as if it weren't there (teams.as `pickTeam`, `houseBotLeft`).
+- `rcon.py who` doesn't count it as a human (no steam id), so it never blocks a restart.
 
 ## Who's online
 
@@ -179,7 +198,7 @@ later, leaving only `Received signal 11`: no core, no backtrace, nothing in the 
 box, hub and nodes alike, all from this repo (`server/install/jca-crash/`, `server/systemd/`) through
 `scripts/deploy-config.sh`. None of it is in the game's hot path.
 
-- **Backtrace and core**: `warfork.service`'s ExecStart preloads `~/warfork/server/jca-crash/jca-crash.so`
+- **Backtrace and core**: `jca-server/start.sh` (warfork.service's ExecStart) preloads `~/warfork/server/jca-crash/jca-crash.so`
   (`LD_PRELOAD`, through `/usr/bin/env` so steamcmd doesn't get it). The engine catches SIGSEGV/SIGBUS/SIGILL/SIGFPE/
   SIGABRT/SIGTRAP itself (`source/unix/unix_sys.c` `InitSig`: prints `Received signal N`, returns, faults again and
   `_exit(1)`s), so the library installs its own handler and ignores the engine's `sigaction` calls for those signals.
