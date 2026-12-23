@@ -12,7 +12,7 @@
 #
 # Each cron run checks `scripts/rcon.py who` (exit 0 = empty or only Jazcash). After EMPTY_CHECKS
 # such checks in a row (one a minute) it stops the server, moves the named paks to
-# ~/warfork/removed-paks, starts it again, checks the HTTP download port bound on both IPv4 and IPv6
+# ~/warfork/removed-paks, starts it again, checks the HTTP download port bound on IPv4 (IPv6 is off, sv_ip6 "")
 # (docs/server.md, "HTTP port bind failure"; it stops and starts once more if not), and removes its
 # own cron line. It gives up and removes itself after GIVE_UP_HOURS. Everything goes to $LOG.
 set -u
@@ -130,7 +130,7 @@ done
 ports_ok() {
     local out
     out=$(ON ss -ltn 2>/dev/null)
-    echo "$out" | grep -q '0\.0\.0\.0:44444 ' && echo "$out" | grep -q '\[::\]:44444 '
+    echo "$out" | grep -q '0\.0\.0\.0:44444 '
 }
 
 for attempt in 1 2; do
@@ -141,13 +141,13 @@ for attempt in 1 2; do
         ports_ok && break
     done
     if ports_ok; then
-        log "started, HTTP port bound on IPv4 and IPv6"
+        log "started, HTTP port bound on IPv4"
         exit 0
     fi
-    log "attempt $attempt: HTTP port 44444 not bound on both IPv4 and IPv6 ($(ON ss -ltn | grep 44444 | tr -s ' ' | tr '\n' ';'))"
+    log "attempt $attempt: HTTP port 44444 not bound on IPv4 ($(ON ss -ltn | grep 44444 | tr -s ' ' | tr '\n' ';'))"
     [ "$attempt" -eq 2 ] && break
     ON sudo -n systemctl stop warfork
     sleep 10
 done
-log "server is up but the HTTP port isn't bound on both: needs a manual stop, wait 10s, start"
+log "server is up but the HTTP port isn't bound on IPv4: needs a manual stop, wait 10s, start"
 exit 1
