@@ -178,6 +178,9 @@ void GT_ScoreEvent(Client@ client, const String& score_event, const String& args
             statsCarry.reset(client); // the slot may be reused by someone else
             spectatorVoteFilter.reset(client);
             if (score_event == "disconnect") {
+                if (isHouseBot(client)) {
+                    teamManager.houseBotLeft();
+                }
                 vamp.clientLeft(client);
                 anon.clientLeft(client);
                 dynamicAmmo.clientLeft(client);

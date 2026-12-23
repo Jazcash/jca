@@ -367,7 +367,7 @@ class StatsLogger {
                     continue;
                 }
 
-                if (ent.client.isBot() && !g_jca_stats_bots.boolean) {
+                if ((ent.client.isBot() || isHouseBot(ent.client)) && !g_jca_stats_bots.boolean) {
                     this.roundCancelled(); // rounds with bots aren't recorded, same as ratings
                     return;
                 }

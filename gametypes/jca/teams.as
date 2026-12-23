@@ -21,6 +21,9 @@
 //   balancing (ratings.balanceNewcomers, evenTeams) only moves players with fewer than
 //   AUTOBALANCE_NEWCOMER_ROUNDS, so established teams stay together until a new game or
 //   callvote rebalance (both of which mark everyone as settled).
+// - Our own bot (isHouseBot) leaves as soon as a second human joins. Joiners are placed as if it
+//   weren't there, so the second human takes its side and its team isn't left empty, which would
+//   make the engine abort the match and change the map. houseBotLeft() is the fallback.
 
 Cvar g_jca_autoteam = Cvar("g_jca_autoteam", "1", 0);
 Cvar g_teams_maxplayers = Cvar("g_teams_maxplayers", "0", 0);     // engine cvar, set in jca.cfg
@@ -95,6 +98,17 @@ class TeamManager {
 
     int count(int team) {
         return G_GetTeam(team).numPlayers;
+    }
+
+    int houseBots(int team) {
+        int n = 0;
+        Team@ t = @G_GetTeam(team);
+        for (int j = 0; @t.ent(j) != null; j++) {
+            if (isHouseBot(t.ent(j).client)) {
+                n++;
+            }
+        }
+        return n;
     }
 
     double teamMu(int team) {
@@ -184,6 +198,11 @@ class TeamManager {
         }
         if (b >= cap) {
             return TEAM_ALPHA;
+        }
+        int humansA = a - this.houseBots(TEAM_ALPHA);
+        int humansB = b - this.houseBots(TEAM_BETA);
+        if (humansA != humansB) {
+            return (humansA < humansB) ? TEAM_ALPHA : TEAM_BETA;
         }
         if (a != b) {
             return (a < b) ? TEAM_ALPHA : TEAM_BETA;
@@ -405,6 +424,29 @@ class TeamManager {
         if (@client != null) {
             this.leaveQueue(client, false);
             this.resetNewcomer(client);
+        }
+    }
+
+    // Our bot disconnected (it is off its team by now). If that left one team empty and two or more
+    // players on the other, move the newest one over, or the engine aborts the match on its next check.
+    void houseBotLeft() {
+        int a = this.count(TEAM_ALPHA);
+        int b = this.count(TEAM_BETA);
+        if (g_jca_autoteam.integer == 0 || match.getState() > MATCH_STATE_PLAYTIME || (a > 0 && b > 0) || a + b < 2) {
+            return;
+        }
+
+        Client@ newest = null;
+        Team@ team = @G_GetTeam((a > 0) ? TEAM_ALPHA : TEAM_BETA);
+        for (int j = 0; @team.ent(j) != null; j++) {
+            Client@ client = @team.ent(j).client;
+            if (@client != null && (@newest == null
+                || this.roundsPlayed[uint(client.playerNum)] < this.roundsPlayed[uint(newest.playerNum)])) {
+                @newest = @client;
+            }
+        }
+        if (@newest != null) {
+            this.put(newest, (a > 0) ? TEAM_BETA : TEAM_ALPHA);
         }
     }
 

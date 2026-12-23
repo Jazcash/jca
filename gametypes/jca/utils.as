@@ -38,6 +38,13 @@ void CA_SetUpCountdown() {
     G_AnnouncerSound(null, soundIndex, GS_MAX_TEAMS, false, null);
 }
 
+// Our own neural-network bot (Jazbot), which plays whoever waits alone and leaves when a second
+// human joins. It connects like a player, so client.isBot() is false for it. The custom server
+// build sets this userinfo key for it and strips it from everyone else.
+bool isHouseBot(Client@ client) {
+    return @client != null && client.getUserInfoKey("jcabot") == "1";
+}
+
 String formatFloat(float floatVal, int decimals) {
     String value = String(floatVal);
     uint i;
