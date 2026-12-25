@@ -334,6 +334,15 @@ It was tried out at /jca/live-test (now a redirect) and replaced the livestream 
   new size. The previous client files are in `~/warfork-web/backup-client-20261204-2035` (copy them back into
   /var/www/jca-webclient, with fresh .gz copies, to roll back). The site's fullscreen button
   (`JcaWebClient.vue`) toggles, locks Android to landscape, and on iPhones (no element fullscreen) fills the window.
+- Viewer controls since 2026-12-25 (Jazcash), replacing the click-to-focus, mouse wheel and Free cam parts below: clicks
+  never give the view the keyboard (the site's iframe is `pointer-events-none`), only fullscreen does; free cam is gone
+  from the site and index.html (the cgame's `freecam` command is still there); `{ type: 'scores', on }` holds the
+  scoreboard; the hotkeys hint shows in fullscreen on desktops only. "Third person" on opening the live view, sometimes
+  for good, was the relay's own slot: a new viewer starts on playerNum 0, usually "JCA TV", which is chasing a player, so
+  the view sat inside that player's head with their model drawn. It stayed there when the visitor clicked the view before
+  the first `follow` applied, or when nobody was followed. cgame now only ever shows a player's own view
+  (`CG_IsPlayersOwnView`, cg_ents.cpp: not PM_SPECTATOR or PM_CHASECAM; the relay slot's POVnum is rewritten to itself, so
+  only pm_type tells), and shows the chased player's instead. Previous client files: `~/warfork-web/backup-client-20261225-controls`.
 - Viewer controls (2026-12-03): clicking into the view lets the visitor step through players with the mouse wheel
   (the page stops steering it until they click outside); scoreboard eyes (red: on screen) switch to a living player
   until they die, by live.json players[].num; a "Free cam" button flies the cgame's demo free fly camera around

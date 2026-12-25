@@ -8,6 +8,11 @@ website (jazcash.com/jca) or the server setup; leave out internal changes.
 Markdown: only `backticks` (commands) and [text](url) links are rendered.
 -->
 
+## 2026-12-25
+- Live page and replays: hold the new Scoreboard button to see the game's own scoreboard. A replay's controls hide after a few seconds while it plays; move the mouse or tap the picture to bring them back. Clicking the picture no longer takes the keyboard away from the page. In fullscreen, the mouse wheel switches player. Free cam is gone.
+- Live page: it no longer sometimes opens with a broken third-person view.
+- Live page and replays: your phone's screen stays on while you watch.
+
 ## 2026-12-23
 - Jazbot, a neural-network bot, now plays you while you wait for others. Join a team when nobody else is playing and it joins the other side a few seconds later. It leaves as soon as a second player joins, who takes over its side and its score. It knows 8 maps so far: wfca1, wca3, cwM1, cwM2, cwL4, sandboxb5, ourpackagebeta3 and phca2xl. It can see through walls and doesn't have a human's reaction delay, however, it doesn't use the machinegun, lasergun or electrobolt. Rounds against it don't count for skill ratings or stats.
 
